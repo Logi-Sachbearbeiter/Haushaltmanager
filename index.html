@@ -12,7 +12,7 @@
   :root {
     --bg: #f4f6f5; --card: #ffffff; --text: #1c2523; --muted: #6b7774;
     --brand: #0f766e; --brand-soft: #d7efec; --in: #15803d; --out: #c2410c; --warn: #b45309;
-    --line: #e3e8e6; --radius: 16px; --rail: 56px; --side: 220px;
+    --line: #e3e8e6; --radius: 16px; --side: 250px;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #111716; --card: #1b2321; --text: #e8eeec; --muted: #94a3a0;
@@ -21,7 +21,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; }
-  body { padding-left: var(--rail); padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  body { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
   body.has-tabs { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 
   /* Header */
@@ -44,16 +44,15 @@
   .custom span { font-size: 14px; }
 
   /* Side navigation */
-  .side { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail); background: var(--card); border-right: 1px solid var(--line);
-    z-index: 8; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); transition: width .18s ease; overflow: hidden; }
-  .side.open { width: var(--side); box-shadow: 4px 0 18px rgba(0,0,0,.18); }
+  .side { position: fixed; left: 0; top: 0; bottom: 0; width: var(--side); max-width: 85vw; background: var(--card); border-right: 1px solid var(--line);
+    z-index: 8; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); transform: translateX(-102%); transition: transform .2s ease; overflow-y: auto; }
+  .side.open { transform: none; box-shadow: 4px 0 18px rgba(0,0,0,.18); }
+  .side .brand { padding: 18px 16px 14px; font-weight: 700; font-size: 17px; color: var(--brand); border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+  .menubtn { background: none; border: 0; color: #fff; font-size: 24px; padding: 2px 6px 2px 0; line-height: 1; }
   .side button { display: flex; align-items: center; gap: 14px; border: 0; background: none; color: var(--muted);
     padding: 14px 16px; font-size: 15px; text-align: left; white-space: nowrap; width: 100%; }
   .side button .i { font-size: 21px; width: 24px; text-align: center; flex: none; }
-  .side button .l { opacity: 0; transition: opacity .12s; }
-  .side.open button .l { opacity: 1; }
   .side button.on { color: var(--brand); font-weight: 650; background: var(--brand-soft); }
-  .side .menu { color: var(--text); border-bottom: 1px solid var(--line); margin-bottom: 6px; }
   .side .spacer { flex: 1; }
   .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.3); z-index: 7; display: none; }
   .backdrop.show { display: block; }
@@ -93,7 +92,7 @@
   .badge.off { background: var(--bg); color: var(--muted); }
 
   /* Bottom switch in overview */
-  .tabs { position: fixed; left: var(--rail); right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line);
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line);
     display: flex; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); gap: 8px; z-index: 5; }
   .tabs button { flex: 1; border: 0; border-radius: 12px; padding: 12px; font-size: 15px; font-weight: 600; background: var(--bg); color: var(--muted); }
   .tabs button.on { background: var(--brand); color: #fff; }
@@ -154,6 +153,37 @@
   .icons { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 8px; }
   .icons button { border: 2px solid transparent; background: var(--bg); border-radius: 10px; font-size: 20px; padding: 6px 0; }
   .icons button.on { border-color: var(--brand); background: var(--brand-soft); }
+  .h2row { display: flex; align-items: center; justify-content: space-between; }
+  .h2row h2 { margin-bottom: 8px; }
+  .infobtn { border: 1px solid var(--brand); color: var(--brand); background: none; border-radius: 99px; width: 30px; height: 30px; font-weight: 700; font-family: Georgia, serif; font-size: 16px; }
+  .grouphead { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 0 2px; }
+  .grouphead:first-child { margin-top: 2px; }
+  .swatch { width: 12px; height: 12px; border-radius: 4px; flex: none; }
+  .catdot { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; flex: none; }
+  .info-group { border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; }
+  .info-group h4 { margin: 0 0 8px; font-size: 15px; text-transform: uppercase; letter-spacing: .04em; }
+  .info-cat { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .info-cat:first-of-type { border-top: 0; }
+  .info-cat b { display: block; font-size: 15px; }
+  .info-cat span.d { color: var(--muted); font-size: 14px; }
+  textarea { resize: vertical; min-height: 64px; }
+  /* Statistics */
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .kpi { background: var(--card); border-radius: var(--radius); padding: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .kpi small { display: block; color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+  .kpi b { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; }
+  .chart-title { font-size: 16px; font-weight: 650; margin: 0 0 4px; }
+  .chart-sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  .legend-inline { display: flex; gap: 16px; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .legend-inline span { display: inline-flex; align-items: center; gap: 6px; }
+  svg text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .bar-row { display: grid; grid-template-columns: 130px 1fr 88px; align-items: center; gap: 10px; padding: 6px 0; font-size: 14px; }
+  .bar-row .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-row .track { height: 14px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+  .bar-row .fill { height: 100%; border-radius: 0 4px 4px 0; }
+  .bar-row .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar-row .num small { display: block; color: var(--muted); font-size: 12px; }
   /* Energy */
   .meter { width: 100%; border: 0; background: var(--card); color: inherit; font: inherit; text-align: left; display: block; }
   .meter .head { display: flex; align-items: center; gap: 12px; }
@@ -178,11 +208,12 @@
 <body>
 
 <aside class="side" id="side">
-  <button class="menu" id="menuBtn" aria-label="Menu"><span class="i">☰</span><span class="l">Haushaltsmanager</span></button>
+  <div class="brand">Haushaltsmanager</div>
   <button data-view="overview" class="on"><span class="i">◔</span><span class="l">Overview</span></button>
   <button data-view="accounts"><span class="i">🏦</span><span class="l">Accounts</span></button>
   <button data-view="energy"><span class="i">⚡</span><span class="l">Energy</span></button>
   <button data-view="recurring"><span class="i">🔁</span><span class="l">Recurring payments</span></button>
+  <button data-view="statistics"><span class="i">📊</span><span class="l">Statistics</span></button>
   <div class="spacer"></div>
   <button data-view="settings"><span class="i">⚙︎</span><span class="l">Settings</span></button>
 </aside>
@@ -190,6 +221,7 @@
 
 <header>
   <div class="topbar">
+    <button class="menubtn" id="menuBtn" aria-label="Menu">☰</button>
     <h1 id="viewTitle">Overview</h1>
     <select id="userSel" aria-label="User"></select>
   </div>
@@ -274,7 +306,38 @@
     <p class="hint" style="padding:0 4px">With “Book automatically”, due payments are added as transactions when you open the app. Otherwise they show up here as “due” and you book them with one tap.</p>
   </section>
 
-  <!-- 5 Settings -->
+  <!-- 5 Statistics -->
+  <section id="view-statistics" hidden>
+    <div class="filter"><select id="accFilter3" aria-label="Account"></select></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="card">
+      <p class="chart-title">Cash flow</p>
+      <p class="chart-sub">Income on the left, spending by group and category on the right. Swipe sideways if it doesn't fit.</p>
+      <div class="scrollx" id="sankey"></div>
+    </div>
+    <div class="card">
+      <p class="chart-title">Expenses by group</p>
+      <p class="chart-sub">Share of all expenses in this period</p>
+      <div id="groupBars"></div>
+    </div>
+    <div class="card">
+      <p class="chart-title">Income and expenses per month</p>
+      <div class="legend-inline"><span><i class="swatch" style="background:var(--in)"></i>Income</span><span><i class="swatch" style="background:var(--out)"></i>Expenses</span></div>
+      <div id="monthBars"></div>
+    </div>
+    <div class="card">
+      <p class="chart-title">Net worth</p>
+      <p class="chart-sub">Balance of all counted accounts at the end of each month</p>
+      <div id="netLine"></div>
+    </div>
+    <div class="card">
+      <p class="chart-title">Top expense categories</p>
+      <div id="topCats"></div>
+    </div>
+    <p class="hint" style="padding:0 4px">More statistics can be added here step by step.</p>
+  </section>
+
+  <!-- 6 Settings -->
   <section id="view-settings" hidden>
     <div class="card">
       <h2>Users</h2>
@@ -283,7 +346,7 @@
       <p class="hint">“Family” always shows the sum of both users.</p>
     </div>
     <div class="card">
-      <h2>Expense categories</h2>
+      <div class="h2row"><h2>Expense categories</h2><button class="infobtn" id="infoBtn" aria-label="What belongs in which category">i</button></div>
       <div id="catsOut"></div>
       <button class="linkbtn" data-add="out">+ Expense category</button>
     </div>
@@ -343,6 +406,15 @@
     <input id="s2Name" autocomplete="off">
     <label>Icon</label>
     <div class="icons" id="s2Icons"></div>
+    <div id="s2CatWrap">
+      <div id="s2GroupWrap">
+        <label for="s2Group">Group</label>
+        <input id="s2Group" list="groupList" placeholder="e.g. Haushalt" autocomplete="off">
+        <datalist id="groupList"></datalist>
+      </div>
+      <label for="s2Desc">What belongs here (shown in the info overview)</label>
+      <textarea id="s2Desc" placeholder="e.g. Möbel, Küchenutensilien, Reinigungsartikel"></textarea>
+    </div>
     <div id="s2AccWrap">
       <label for="s2Owner">Belongs to</label>
       <select id="s2Owner"></select>
@@ -435,6 +507,15 @@
   </div>
 </div>
 
+<!-- Category info overview -->
+<div class="sheet" id="sheet5">
+  <div class="box">
+    <h3>What goes where</h3>
+    <div id="infoBody"></div>
+    <div class="row"><button class="btn ghost" id="infoClose">Close</button></div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -445,23 +526,61 @@ const KEY = "haushaltsmanager-data";
 const USER_KEY = "haushaltsmanager-user";
 const COLORS = ["#0f766e","#f59e0b","#6366f1","#ec4899","#14b8a6","#84cc16","#ef4444","#8b5cf6","#0ea5e9","#f97316","#22c55e","#a16207"];
 
+// Expense groups (order = display order) and the category layout Naya used before.
+const DEFAULT_GROUPS = [
+  { name: "Haushalt", color: "#5f6368" },
+  { name: "Mobilität", color: "#4e8a35" },
+  { name: "Beauty & Gesundheit", color: "#14a89a" },
+  { name: "Medien", color: "#2f62d0" },
+  { name: "Kulinarik", color: "#e0a030" },
+  { name: "Freizeit", color: "#7f55cf" },
+  { name: "Sonstige", color: "#e84545" }
+];
+// name -> [group, icon, colour, description]
+const KNOWN = {
+  "Miete": ["Haushalt", "🏠", "#262626", "inkl. Internet, Wasser, Strom und andere Betriebskosten"],
+  "Zuhause": ["Haushalt", "🏡", "#595959", "Möbel, Küchenutensilien, Reinigungsartikel (z.B. Kühlschrank, Pfanne, Waschmittel)"],
+  "Nebenkosten": ["Haushalt", "💡", "#8c8c8c", ""],
+  "Technik": ["Haushalt", "📦", "#c9c9c9", "Elektronik außer Handy und Küchengeräte (z.B. externe Festplatte, GoPro, Laptop)"],
+  "Auto Fixkosten": ["Mobilität", "🚗", "#53664a", "z.B. Versicherung, ÖAMTC, Parkpickerl, Vignette"],
+  "Auto Instandhaltung": ["Mobilität", "🔧", "#9ab58e", "Werkstattbesuche"],
+  "Auto variable Kosten": ["Mobilität", "🧽", "#8ed46a", "Tanken, Parkautomaten, Maut"],
+  "Verkehrsmittel": ["Mobilität", "🚌", "#4f8f2f", "ÖPNV-Tickets, Taxi"],
+  "Bekleidung": ["Beauty & Gesundheit", "👕", "#1ab8c6", "Schuhe, Kleidung, Sportschuhe"],
+  "Gesundheit": ["Beauty & Gesundheit", "❤️", "#0e9384", "eqology, Arztbesuche, Apotheke, Kreatin, Protein"],
+  "Drogerie": ["Beauty & Gesundheit", "🪥", "#4fded3", "Zahnpasta, Waschmittel, Sonnencreme, Putzmittel"],
+  "Beauty": ["Beauty & Gesundheit", "💇", "#8eeedd", "Haareschnitt"],
+  "Streaming": ["Medien", "📺", "#2235d6", "Netflix, Spotify, Rundfunkgebühren"],
+  "Handy/Internet": ["Medien", "📱", "#2f72cf", "Vertrag und Handy, keine SIM Karten im Ausland"],
+  "Bildung": ["Medien", "📚", "#6fb2e0", "Lehrbücher, Sprachapps, Bücher"],
+  "Kantine": ["Kulinarik", "🍽️", "#ece050", "Arbeitskantine, Essensbestellungen in der Arbeit"],
+  "Lebensmittel": ["Kulinarik", "🛒", "#efb20f", "Lebensmitteleinkauf, Würstelstand, Proteinriegel"],
+  "Restaurant": ["Kulinarik", "🍔", "#e8721c", "Richtig ins Restaurant"],
+  "Sport": ["Freizeit", "🏋️", "#7c57cf", "Fitinn, Skifahren, Tennis, Sportausrüstung"],
+  "Ausgehen": ["Freizeit", "🍸", "#9353cf", "Konzerte, Veranstaltungen, Alkohol"],
+  "Urlaub & Ausflüge": ["Freizeit", "✈️", "#ad97f5", "Flüge, Unterkünfte, Eintritte Museen, Hängematte"],
+  "Andere": ["Sonstige", "❔", "#f03434", "z.B. Strafen, Spenden, Passfotos"],
+  "Versicherungen": ["Sonstige", "🛡️", "#ef4f55", "Reiseversicherung"],
+  "Geschenke": ["Sonstige", "🎁", "#f6747a", "z.B. Weihnachtsgeschenke, Familiengeburtstage"],
+  "Spenden": ["Sonstige", "💸", "#f9aaa7", ""],
+  "Versicherung Naya": ["Sonstige", "💆", "#f03eb4", ""]
+};
+const DEFAULT_CATEGORIES = [
+  ...Object.entries(KNOWN).map(([name, [group, icon, color, desc]], i) => ({ id: "c" + i, type: "out", name, icon, color, group, desc })),
+  { id: "gehalt", type: "in", name: "Gehaltsabrechnung", icon: "💼", color: "#2e72d2" },
+  { id: "geschenk", type: "in", name: "Geschenk", icon: "🎁", color: "#de4e8c" },
+  { id: "interessen", type: "in", name: "Interessen", icon: "🏦", color: "#7957d5" },
+  { id: "andere-in", type: "in", name: "Andere", icon: "❔", color: "#68b246" },
+  { id: "willhaben", type: "in", name: "Willhaben", icon: "💸", color: "#1bbfcc" },
+  { id: "kapital", type: "in", name: "Kapitalerträge", icon: "📈", color: "#ee8a0c" }
+];
+function structuredCloneSafe(o) { return JSON.parse(JSON.stringify(o)); }
+
 const DEFAULT = {
-  version: 3,
+  version: 4,
   users: [{ id: "u1", name: "User 1" }, { id: "u2", name: "User 2" }],
-  categories: [
-    { id: "lebensmittel", type: "out", name: "Groceries", icon: "🛒" },
-    { id: "wohnen", type: "out", name: "Housing", icon: "🏠" },
-    { id: "verkehr", type: "out", name: "Transport", icon: "🚗" },
-    { id: "freizeit", type: "out", name: "Leisure", icon: "🎉" },
-    { id: "kleidung", type: "out", name: "Clothing", icon: "👕" },
-    { id: "gesundheit", type: "out", name: "Health", icon: "💊" },
-    { id: "vertraege", type: "out", name: "Bills & contracts", icon: "📄" },
-    { id: "sonstiges-out", type: "out", name: "Other", icon: "📦" },
-    { id: "gehalt", type: "in", name: "Salary", icon: "💼" },
-    { id: "geschenk", type: "in", name: "Gift", icon: "🎁" },
-    { id: "erstattung", type: "in", name: "Refund", icon: "↩️" },
-    { id: "sonstiges-in", type: "in", name: "Other", icon: "💶" }
-  ],
+  categories: structuredCloneSafe(DEFAULT_CATEGORIES),
+  groups: structuredCloneSafe(DEFAULT_GROUPS),
   // start = starting balance in cents, owner = "u1" | "u2", excluded = not counted in net worth
   accounts: [
     { id: "giro", name: "Current account", icon: "🏦", start: 0, owner: "u1" },
@@ -501,9 +620,20 @@ function normalize(d) {
   if (!Array.isArray(d.meters)) d.meters = structuredClone(DEFAULT.meters);
   d.meters.forEach((m) => { if (!Array.isArray(m.readings)) m.readings = []; if (m.owner !== "u2") m.owner = "u1"; });
   if (!Array.isArray(d.recurring)) d.recurring = [];
+  if (!Array.isArray(d.groups)) d.groups = structuredClone(DEFAULT_GROUPS);
+  // Give expense categories a group (and description) if they don't have one yet.
+  d.categories.forEach((c) => {
+    if (c.type !== "out" || c.noStats) return;
+    const k = KNOWN[c.name] || (c.name === "Genschenke" ? KNOWN["Geschenke"] : null);
+    if (!c.group) c.group = k ? k[0] : "Sonstige";
+    if (c.desc === undefined && k) c.desc = k[3];
+  });
+  d.categories.forEach((c) => {
+    if (c.group && !d.groups.some((g) => g.name === c.group)) d.groups.push({ name: c.group, color: COLORS[d.groups.length % COLORS.length] });
+  });
   const first = d.accounts[0].id;
   d.transactions.forEach((t) => { if (!d.accounts.some((a) => a.id === t.accountId)) t.accountId = first; });
-  d.version = 3;
+  d.version = 4;
   return d;
 }
 function save() { localStorage.setItem(KEY, JSON.stringify(data)); }
@@ -528,6 +658,8 @@ const daysBetween = (a, b) => Math.round((parseIso(b) - parseIso(a)) / 86400000)
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const cat = (id) => data.categories.find((c) => c.id === id) || { name: "No category", icon: "❔", type: "out" };
 const acc = (id) => data.accounts.find((a) => a.id === id) || { name: "?", icon: "❔" };
+const groupOf = (name) => data.groups.find((g) => g.name === name) || { name: name || "Other", color: "#9ca3af" };
+const groupOrder = (name) => { const i = data.groups.findIndex((g) => g.name === name); return i < 0 ? 999 : i; };
 const userName = (id) => (data.users.find((u) => u.id === id) || { name: id }).name;
 function catColor(id) {
   if (cat(id).color) return cat(id).color;
@@ -623,7 +755,7 @@ function processRecurring() {
 }
 
 // ================= Rendering =================
-const TITLES = { overview: "Overview", accounts: "Accounts", energy: "Energy", recurring: "Recurring payments", settings: "Settings" };
+const TITLES = { overview: "Overview", accounts: "Accounts", energy: "Energy", recurring: "Recurring payments", statistics: "Statistics", settings: "Settings" };
 
 function render() {
   $("userSel").innerHTML = data.users.map((u) => `<option value="${u.id}">${esc(u.name)}</option>`).join("") + `<option value="family">Family</option>`;
@@ -631,7 +763,7 @@ function render() {
   $("viewTitle").textContent = TITLES[view];
   document.querySelectorAll("#side [data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === view));
   Object.keys(TITLES).forEach((k) => ($("view-" + k).hidden = k !== view));
-  $("periodBox").hidden = view !== "overview";
+  $("periodBox").hidden = view !== "overview" && view !== "statistics";
   $("tabs").hidden = view !== "overview";
   document.body.classList.toggle("has-tabs", view === "overview");
   $("fab").hidden = view !== "overview";
@@ -644,14 +776,17 @@ function render() {
   renderAccounts();
   renderEnergy();
   renderRecurring();
+  if (view === "statistics") renderStats();
   renderSettings();
 }
 
 function renderAccountSelects() {
   if (accFilter !== "all" && !visibleAccounts().some((a) => a.id === accFilter)) accFilter = "all";
   const opt = (a) => `<option value="${a.id}">${esc(a.icon)} ${esc(a.name)}${curUser === "family" ? " · " + esc(userName(a.owner)) : ""}</option>`;
-  $("accFilter").innerHTML = `<option value="all">All accounts</option>` + visibleAccounts().map(opt).join("");
-  $("accFilter").value = accFilter;
+  ["accFilter", "accFilter3"].forEach((id) => {
+    $(id).innerHTML = `<option value="all">All accounts</option>` + visibleAccounts().map(opt).join("");
+    $(id).value = accFilter;
+  });
   const all = data.accounts.map(opt).join("");
   ["fAcc", "fTo", "pAcc", "pTo"].forEach((id) => { const v = $(id).value; $(id).innerHTML = all; if (v) $(id).value = v; });
 }
@@ -819,12 +954,190 @@ function renderRecurring() {
   }).join("") : `<div class="empty">No recurring payments yet.</div>`;
 }
 
+// ================= Statistics =================
+// Months (YYYY-MM) covered by the selected period; at least the last 12 months for the monthly charts.
+function statMonths() {
+  const { from, to } = range();
+  let start = from.slice(0, 7);
+  const end = to.slice(0, 7);
+  const t = parseIso(to);
+  const min = iso(new Date(t.getFullYear(), t.getMonth() - 11, 1)).slice(0, 7);
+  if (start > min) start = min;
+  const out = [];
+  let d = parseIso(start + "-01");
+  while (iso(d).slice(0, 7) <= end) { out.push(iso(d).slice(0, 7)); d = new Date(d.getFullYear(), d.getMonth() + 1, 1); }
+  return out;
+}
+const statTx = (list) => list.filter((t) => t.type !== "transfer" && !cat(t.categoryId).noStats && (accFilter !== "all" || counted(t.accountId)));
+const scopeTx = (t) => (accFilter === "all" ? counted(t.accountId) : t.accountId === accFilter);
+const mFmt = new Intl.DateTimeFormat(LOCALE, { month: "short" });
+const mFmtY = new Intl.DateTimeFormat(LOCALE, { month: "short", year: "2-digit" });
+
+function renderStats() {
+  const tx = statTx(periodTx());
+  const inc = tx.filter((t) => t.type === "in"), out = tx.filter((t) => t.type === "out");
+  const sumIn = inc.reduce((a, t) => a + t.amount, 0), sumOut = out.reduce((a, t) => a + t.amount, 0);
+  const { from, to } = range();
+  const months = period === "month" ? 1 : Math.max(1, (daysBetween(from, to) + 1) / 30.44);
+  const rate = sumIn ? Math.round(((sumIn - sumOut) / sumIn) * 100) : null;
+  $("kpis").innerHTML = `
+    <div class="kpi"><small>Income</small><b class="in">${money(sumIn)}</b></div>
+    <div class="kpi"><small>Expenses</small><b class="out">${money(sumOut)}</b></div>
+    <div class="kpi"><small>Left over / saved</small><b>${money(sumIn - sumOut)}</b></div>
+    <div class="kpi"><small>Savings rate</small><b>${rate === null ? "–" : rate + "%"}</b></div>
+    <div class="kpi"><small>Avg. expenses per month</small><b>${money(Math.round(sumOut / months))}</b></div>
+    <div class="kpi"><small>Avg. income per month</small><b>${money(Math.round(sumIn / months))}</b></div>`;
+  renderSankey(inc, out, sumIn, sumOut);
+  renderGroupBars(out, sumOut);
+  renderMonthBars();
+  renderNetLine();
+  renderTopCats(out, sumOut);
+}
+
+function sumBy(list, keyFn) { const m = new Map(); list.forEach((t) => m.set(keyFn(t), (m.get(keyFn(t)) || 0) + t.amount)); return m; }
+
+function renderSankey(inc, out, sumIn, sumOut) {
+  if (!sumIn && !sumOut) { $("sankey").innerHTML = `<div class="empty">No income or expenses in this period.</div>`; return; }
+  const total = Math.max(sumIn, sumOut);
+  // Columns: income categories -> budget -> groups -> categories
+  const left = [...sumBy(inc, (t) => t.categoryId)].sort((a, b) => b[1] - a[1])
+    .map(([id, v]) => ({ label: cat(id).name, v, color: catColor(id) }));
+  if (sumOut > sumIn) left.push({ label: "From savings", v: sumOut - sumIn, color: "#9ca3af" });
+  const byCat = sumBy(out, (t) => t.categoryId);
+  const groupNames = [...new Set([...byCat.keys()].map((id) => cat(id).group || "Other"))].sort((a, b) => groupOrder(a) - groupOrder(b));
+  const groups = groupNames.map((g) => ({ label: g, color: groupOf(g).color,
+    v: [...byCat].filter(([id]) => (cat(id).group || "Other") === g).reduce((a, [, v]) => a + v, 0) }));
+  const right = [];
+  groupNames.forEach((g, gi) => {
+    [...byCat].filter(([id]) => (cat(id).group || "Other") === g).sort((a, b) => b[1] - a[1])
+      .forEach(([id, v]) => right.push({ label: cat(id).name, v, color: catColor(id), g: gi }));
+  });
+  if (sumIn > sumOut) groups.push({ label: "Saved", v: sumIn - sumOut, color: "#3b82f6", saved: true });
+
+  const W = 760, nodeW = 12, pad = 8, top = 28;
+  const X = [0, 250, 470, W - nodeW];
+  const H = Math.max(380, right.length * 26 + 60);
+  const k = (H - top * 2 - pad * Math.max(right.length - 1, groups.length - 1, left.length - 1, 0)) / total;
+  const h = (v) => Math.max(1.5, v * k);
+  const stack = (nodes) => { let y = top; nodes.forEach((n) => { n.y = y; n.h = h(n.v); y += n.h + pad; }); };
+  stack(left); stack(groups); stack(right);
+  const budget = { y: top, h: h(total) };
+  // centre the budget node vertically
+  budget.y = Math.max(top, (H - budget.h) / 2);
+  const band = (x0, y0, x1, y1, hh, color) => {
+    const xm = (x0 + x1) / 2;
+    return `<path d="M${x0},${y0} C${xm},${y0} ${xm},${y1} ${x1},${y1} L${x1},${y1 + hh} C${xm},${y1 + hh} ${xm},${y0 + hh} ${x0},${y0 + hh} Z" fill="${color}" opacity=".35"/>`;
+  };
+  let paths = "", nodes = "", labels = "";
+  const tip = (lbl, v) => `<title>${esc(lbl)}: ${money(v)}</title>`;
+  // left -> budget
+  let by = budget.y;
+  left.forEach((n) => { const hh = n.v * k; paths += band(X[0] + nodeW, n.y, X[1], by, hh, n.color); by += hh; });
+  // budget -> groups
+  by = budget.y;
+  groups.forEach((n) => { const hh = n.v * k; paths += band(X[1] + nodeW, by, X[2], n.y, hh, n.color); by += hh; });
+  // groups -> categories
+  groups.forEach((gN, gi) => {
+    let gy = gN.y;
+    right.filter((r) => r.g === gi).forEach((r) => { const hh = r.v * k; paths += band(X[2] + nodeW, gy, X[3], r.y, hh, r.color); gy += hh; });
+  });
+  const label = (x, y, text, anchor) => `<text x="${x}" y="${y}" text-anchor="${anchor}" dominant-baseline="middle" font-size="12" fill="currentColor" stroke="var(--card)" stroke-width="3" paint-order="stroke">${text}</text>`;
+  left.forEach((n) => { nodes += `<rect x="${X[0]}" y="${n.y}" width="${nodeW}" height="${n.h}" rx="2" fill="${n.color}">${tip(n.label, n.v)}</rect>`;
+    labels += label(X[0] + nodeW + 6, n.y + n.h / 2, `${esc(n.label)}: ${money(n.v)}`, "start"); });
+  nodes += `<rect x="${X[1]}" y="${budget.y}" width="${nodeW}" height="${budget.h}" rx="2" fill="#475569">${tip("Budget", total)}</rect>`;
+  labels += label(X[1] + nodeW / 2, budget.y - 12, `<tspan font-weight="700">Budget: ${money(total)}</tspan>`, "middle");
+  groups.forEach((n) => { nodes += `<rect x="${X[2]}" y="${n.y}" width="${nodeW}" height="${n.h}" rx="2" fill="${n.color}">${tip(n.label, n.v)}</rect>`;
+    labels += label(X[2] - 6, n.y + n.h / 2, `<tspan font-weight="700">${esc(n.label)}: ${money(n.v)}</tspan>`, "end"); });
+  right.forEach((n) => { nodes += `<rect x="${X[3]}" y="${n.y}" width="${nodeW}" height="${n.h}" rx="2" fill="${n.color}">${tip(n.label, n.v)}</rect>`;
+    labels += label(X[3] - 6, n.y + n.h / 2, `${esc(n.label)}: ${money(n.v)}`, "end"); });
+  $("sankey").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:none;display:block" role="img" aria-label="Cash flow diagram">${paths}${nodes}${labels}</svg>`;
+}
+
+function renderGroupBars(out, sumOut) {
+  if (!sumOut) { $("groupBars").innerHTML = `<div class="empty">No expenses in this period.</div>`; return; }
+  const rows = [...sumBy(out, (t) => cat(t.categoryId).group || "Other")].sort((a, b) => b[1] - a[1]);
+  const max = rows[0][1];
+  $("groupBars").innerHTML = rows.map(([g, v]) => `<div class="bar-row" title="${esc(g)}: ${money(v)}"><span class="lbl">${esc(g)}</span>
+    <span class="track"><span class="fill" style="display:block;width:${(v / max) * 100}%;background:${groupOf(g).color}"></span></span>
+    <span class="num">${money(v)}<small>${Math.round((v / sumOut) * 100)}%</small></span></div>`).join("");
+}
+
+function renderMonthBars() {
+  const months = statMonths();
+  const all = statTx(data.transactions);
+  const vals = months.map((m) => {
+    const list = all.filter((t) => t.date.startsWith(m));
+    return { m, i: list.filter((t) => t.type === "in").reduce((a, t) => a + t.amount, 0), o: list.filter((t) => t.type === "out").reduce((a, t) => a + t.amount, 0) };
+  });
+  const max = Math.max(1, ...vals.map((v) => Math.max(v.i, v.o)));
+  const slot = 44, H = 170, base = 140, W = Math.max(320, vals.length * slot + 10);
+  const multiYear = months[0].slice(0, 4) !== months[months.length - 1].slice(0, 4);
+  let svg = `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)"/>`;
+  vals.forEach((v, idx) => {
+    const x = 8 + idx * slot, hi = (v.i / max) * (base - 10), ho = (v.o / max) * (base - 10);
+    const lbl = (multiYear ? mFmtY : mFmt).format(parseIso(v.m + "-15"));
+    svg += `<g><title>${lbl}: income ${money(v.i)}, expenses ${money(v.o)}</title>
+      <rect x="${x}" y="0" width="${slot - 4}" height="${base}" fill="transparent"/>
+      <rect x="${x + 4}" y="${base - hi}" width="16" height="${hi}" rx="3" fill="var(--in)"/>
+      <rect x="${x + 22}" y="${base - ho}" width="16" height="${ho}" rx="3" fill="var(--out)"/>
+      <text x="${x + 21}" y="${base + 18}" text-anchor="middle" font-size="11" fill="var(--muted)">${lbl}</text></g>`;
+  });
+  $("monthBars").innerHTML = `<div class="scrollx"><svg viewBox="0 0 ${W} ${H}" width="${W}" style="display:block" role="img" aria-label="Income and expenses per month">${svg}</svg></div>
+    <p class="hint" style="margin:6px 0 0">Tap and hold a month to see the exact amounts.</p>`;
+}
+
+function renderNetLine() {
+  const months = statMonths();
+  const accs = (accFilter === "all" ? visibleAccounts().filter((a) => !a.excluded) : [acc(accFilter)]).filter((a) => a.id);
+  const ids = new Set(accs.map((a) => a.id));
+  const startSum = accs.reduce((a, x) => a + (x.start || 0), 0);
+  const sorted = [...data.transactions].sort((a, b) => a.date.localeCompare(b.date));
+  const pts = months.map((m) => {
+    const end = iso(new Date(+m.slice(0, 4), +m.slice(5, 7), 0));
+    let v = startSum;
+    for (const t of sorted) {
+      if (t.date > end) break;
+      if (t.type === "transfer") { if (ids.has(t.toAccountId)) v += t.amount; if (ids.has(t.accountId)) v -= t.amount; }
+      else if (ids.has(t.accountId)) v += t.type === "in" ? t.amount : -t.amount;
+    }
+    return { m, v };
+  });
+  const min = Math.min(...pts.map((p) => p.v)), max = Math.max(...pts.map((p) => p.v));
+  const span = max - min || 1, W = Math.max(320, pts.length * 44 + 20), H = 170, base = 140;
+  const x = (i) => 20 + i * ((W - 40) / Math.max(1, pts.length - 1));
+  const y = (v) => 14 + (1 - (v - min) / span) * (base - 28);
+  const multiYear = months[0].slice(0, 4) !== months[months.length - 1].slice(0, 4);
+  let svg = `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)"/>
+    <polyline fill="none" stroke="var(--brand)" stroke-width="2" stroke-linejoin="round" points="${pts.map((p, i) => `${x(i)},${y(p.v)}`).join(" ")}"/>`;
+  pts.forEach((p, i) => {
+    const lbl = (multiYear ? mFmtY : mFmt).format(parseIso(p.m + "-15"));
+    svg += `<g><title>${lbl}: ${money(p.v)}</title><rect x="${x(i) - 20}" y="0" width="40" height="${base}" fill="transparent"/>
+      <circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="var(--brand)" stroke="var(--card)" stroke-width="2"/>
+      <text x="${x(i)}" y="${base + 18}" text-anchor="middle" font-size="11" fill="var(--muted)">${lbl}</text></g>`;
+  });
+  const lastP = pts[pts.length - 1];
+  svg += `<text x="${x(pts.length - 1)}" y="${y(lastP.v) - 10}" text-anchor="end" font-size="12" font-weight="600" fill="currentColor">${money(lastP.v)}</text>`;
+  $("netLine").innerHTML = `<div class="scrollx"><svg viewBox="0 0 ${W} ${H}" width="${W}" style="display:block" role="img" aria-label="Net worth per month">${svg}</svg></div>`;
+}
+
+function renderTopCats(out, sumOut) {
+  if (!sumOut) { $("topCats").innerHTML = `<div class="empty">No expenses in this period.</div>`; return; }
+  const rows = [...sumBy(out, (t) => t.categoryId)].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const max = rows[0][1];
+  $("topCats").innerHTML = rows.map(([id, v]) => `<div class="bar-row" title="${esc(cat(id).name)}: ${money(v)}"><span class="lbl">${esc(cat(id).icon)} ${esc(cat(id).name)}</span>
+    <span class="track"><span class="fill" style="display:block;width:${(v / max) * 100}%;background:${catColor(id)}"></span></span>
+    <span class="num">${money(v)}<small>${Math.round((v / sumOut) * 100)}%</small></span></div>`).join("");
+}
+
 function renderSettings() {
   if (document.activeElement !== $("u1Name")) $("u1Name").value = userName("u1");
   if (document.activeElement !== $("u2Name")) $("u2Name").value = userName("u2");
-  const row = (c) => `<button class="setting" data-editcat="${c.id}"><span>${esc(c.icon)}</span><span class="name">${esc(c.name)}</span>
+  const row = (c) => `<button class="setting" data-editcat="${c.id}"><span class="catdot" style="background:${catColor(c.id)}33">${esc(c.icon)}</span><span class="name">${esc(c.name)}</span>
     <span class="edit">Edit ›</span></button>`;
-  $("catsOut").innerHTML = data.categories.filter((c) => c.type === "out").map(row).join("");
+  const outs = data.categories.filter((c) => c.type === "out");
+  const groups = [...new Set(outs.map((c) => c.group || ""))].sort((a, b) => groupOrder(a) - groupOrder(b));
+  $("catsOut").innerHTML = groups.map((g) => `<div class="grouphead"><span class="swatch" style="background:${groupOf(g).color}"></span>${esc(g || "Without group")}</div>` +
+    outs.filter((c) => (c.group || "") === g).map(row).join("")).join("");
   $("catsIn").innerHTML = data.categories.filter((c) => c.type === "in").map(row).join("");
 }
 
@@ -902,6 +1215,11 @@ function openEdit(kind, item, type) {
   $("s2Title").textContent = item ? `Edit ${what}` : `New ${what}`;
   $("s2Name").value = item ? item.name : "";
   $("s2AccWrap").hidden = kind !== "acc";
+  $("s2CatWrap").hidden = kind !== "cat";
+  $("s2GroupWrap").hidden = s2.type !== "out";
+  $("groupList").innerHTML = data.groups.map((g) => `<option value="${esc(g.name)}">`).join("");
+  $("s2Group").value = item && item.group ? item.group : "";
+  $("s2Desc").value = item && item.desc ? item.desc : "";
   $("s2Owner").innerHTML = data.users.map((u) => `<option value="${u.id}">${esc(u.name)}</option>`).join("");
   $("s2Owner").value = item && item.owner ? item.owner : defaultOwner();
   $("s2Start").value = kind === "acc" && item && item.start ? fmtInput(item.start) : "";
@@ -921,8 +1239,13 @@ function saveEdit() {
     const fields = { name, icon: s2.icon, start: Math.round(n * 100), excluded: !$("s2Counted").checked, owner: $("s2Owner").value };
     if (s2.item) Object.assign(s2.item, fields); else data.accounts.push({ id: uid(), ...fields });
   } else {
-    if (s2.item) Object.assign(s2.item, { name, icon: s2.icon });
-    else data.categories.push({ id: uid(), type: s2.type, name, icon: s2.icon });
+    const extra = { desc: $("s2Desc").value.trim() };
+    if (s2.type === "out") {
+      extra.group = $("s2Group").value.trim() || "Sonstige";
+      if (!data.groups.some((g) => g.name === extra.group)) data.groups.push({ name: extra.group, color: COLORS[data.groups.length % COLORS.length] });
+    }
+    if (s2.item) Object.assign(s2.item, { name, icon: s2.icon }, extra);
+    else data.categories.push({ id: uid(), type: s2.type, name, icon: s2.icon, ...extra });
   }
   save(); closeEdit(); render(); toast("Saved");
 }
@@ -1055,6 +1378,18 @@ function importData(file) {
 const onClick = (id, sel, fn) => ($(id).onclick = (e) => { const b = e.target.closest(sel); if (b) fn(b, e); });
 
 $("menuBtn").onclick = () => ($("side").classList.contains("open") ? closeSide() : openSide());
+$("infoBtn").onclick = () => {
+  const outs = data.categories.filter((c) => c.type === "out" && !c.noStats);
+  const groups = [...new Set(outs.map((c) => c.group || ""))].sort((a, b) => groupOrder(a) - groupOrder(b));
+  $("infoBody").innerHTML = groups.map((g) => `<div class="info-group" style="background:${groupOf(g).color}22">
+    <h4 style="color:${groupOf(g).color}">${esc(g || "Without group")}</h4>
+    ${outs.filter((c) => (c.group || "") === g).map((c) => `<div class="info-cat"><span class="catdot" style="background:${catColor(c.id)}">${esc(c.icon)}</span>
+      <div><b>${esc(c.name)}</b><span class="d">${c.desc ? esc(c.desc) : "<i>No description yet – tap the category in Settings to add one.</i>"}</span></div></div>`).join("")}
+  </div>`).join("");
+  $("sheet5").classList.add("open");
+};
+$("infoClose").onclick = () => $("sheet5").classList.remove("open");
+$("sheet5").onclick = (e) => { if (e.target === $("sheet5")) $("sheet5").classList.remove("open"); };
 $("backdrop").onclick = closeSide;
 document.querySelectorAll("#side [data-view]").forEach((b) => (b.onclick = () => setView(b.dataset.view)));
 $("userSel").onchange = (e) => { curUser = e.target.value; localStorage.setItem(USER_KEY, curUser); accFilter = "all"; render(); };
@@ -1065,7 +1400,7 @@ $("prevP").onclick = () => { if (period === "month") cur.setMonth(cur.getMonth()
 $("nextP").onclick = () => { if (period === "month") cur.setMonth(cur.getMonth() + 1); else yearsBack = Math.max(0, yearsBack - 1); render(); };
 $("cFrom").onchange = (e) => { if (e.target.value) { custom.from = e.target.value; render(); } };
 $("cTo").onchange = (e) => { if (e.target.value) { custom.to = e.target.value; render(); } };
-$("accFilter").onchange = (e) => { accFilter = e.target.value; render(); };
+["accFilter", "accFilter3"].forEach((id) => ($(id).onchange = (e) => { accFilter = e.target.value; render(); }));
 onClick("chartSeg", "button", (b) => { chartType = b.dataset.k; document.querySelectorAll("#chartSeg button").forEach((x) => x.classList.toggle("on", x === b)); render(); });
 
 // transaction form
