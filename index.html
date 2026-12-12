@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Haushaltsmanager</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #f4f6f5; --card: #ffffff; --text: #1c2523; --muted: #6b7774;
+    --brand: #0f766e; --brand-soft: #d7efec; --in: #15803d; --out: #c2410c; --warn: #b45309;
+    --line: #e3e8e6; --radius: 16px; --rail: 56px; --side: 220px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111716; --card: #1b2321; --text: #e8eeec; --muted: #94a3a0;
+      --brand: #2dd4bf; --brand-soft: #173a36; --in: #4ade80; --out: #fb923c; --warn: #fbbf24; --line: #2a3533; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; }
+  body { padding-left: var(--rail); padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  body.has-tabs { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+
+  /* Header */
+  header { background: var(--brand); color: #fff; padding: calc(10px + env(safe-area-inset-top)) 12px 12px; position: sticky; top: 0; z-index: 4; }
+  @media (prefers-color-scheme: dark) { header { background: #0f3d38; } }
+  .topbar { display: flex; align-items: center; gap: 10px; }
+  .topbar h1 { margin: 0; font-size: 19px; font-weight: 650; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar select { width: auto; padding: 7px 10px; border-radius: 10px; border: 0; font-weight: 600; font-size: 15px;
+    background: rgba(255,255,255,.95); color: #0f3d38; }
+  .periods { display: flex; gap: 6px; margin-top: 12px; }
+  .periods button { flex: 1; border: 0; border-radius: 10px; padding: 8px 2px; font-size: 13px; font-weight: 600;
+    background: rgba(255,255,255,.15); color: #fff; }
+  .periods button.on { background: #fff; color: #0f766e; }
+  .month { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; min-height: 36px; }
+  .month button { background: rgba(255,255,255,.18); color: #fff; border: 0; border-radius: 10px; width: 40px; height: 36px; font-size: 20px; }
+  .month button:disabled { visibility: hidden; }
+  .month span { font-weight: 600; font-size: 16px; text-align: center; flex: 1; }
+  .custom { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+  .custom input { padding: 8px; font-size: 15px; background: rgba(255,255,255,.95); color: #1c2523; border: 0; }
+  .custom span { font-size: 14px; }
+
+  /* Side navigation */
+  .side { position: fixed; left: 0; top: 0; bottom: 0; width: var(--rail); background: var(--card); border-right: 1px solid var(--line);
+    z-index: 8; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); transition: width .18s ease; overflow: hidden; }
+  .side.open { width: var(--side); box-shadow: 4px 0 18px rgba(0,0,0,.18); }
+  .side button { display: flex; align-items: center; gap: 14px; border: 0; background: none; color: var(--muted);
+    padding: 14px 16px; font-size: 15px; text-align: left; white-space: nowrap; width: 100%; }
+  .side button .i { font-size: 21px; width: 24px; text-align: center; flex: none; }
+  .side button .l { opacity: 0; transition: opacity .12s; }
+  .side.open button .l { opacity: 1; }
+  .side button.on { color: var(--brand); font-weight: 650; background: var(--brand-soft); }
+  .side .menu { color: var(--text); border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+  .side .spacer { flex: 1; }
+  .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.3); z-index: 7; display: none; }
+  .backdrop.show { display: block; }
+
+  main { padding: 14px; max-width: 680px; margin: 0 auto; }
+  .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .totals { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; text-align: center; }
+  .totals small { display: block; color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+  .totals b { font-size: 16px; font-variant-numeric: tabular-nums; }
+  .in { color: var(--in); } .out { color: var(--out); } .warn { color: var(--warn); }
+  .seg { display: flex; background: var(--bg); border-radius: 12px; padding: 4px; margin-bottom: 14px; }
+  .seg button { flex: 1; border: 0; background: transparent; color: var(--muted); padding: 9px 4px; border-radius: 9px; font-size: 15px; font-weight: 600; }
+  .seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+  .chart-wrap { display: flex; justify-content: center; }
+  svg.pie { width: 220px; height: 220px; }
+  .legend { list-style: none; margin: 14px 0 0; padding: 0; }
+  .legend li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .legend li:first-child { border-top: 0; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  .legend .name { flex: 1; }
+  .legend .pct { color: var(--muted); font-size: 14px; width: 46px; text-align: right; }
+  .legend .amt { font-variant-numeric: tabular-nums; width: 100px; text-align: right; }
+  .empty { color: var(--muted); text-align: center; padding: 24px 8px; }
+  h2 { font-size: 15px; color: var(--muted); font-weight: 600; margin: 4px 4px 8px; }
+  .day { font-size: 13px; color: var(--muted); margin: 14px 4px 6px; }
+  .tx { display: flex; align-items: center; gap: 12px; background: var(--card); padding: 12px 14px;
+    border-radius: 12px; margin-bottom: 6px; width: 100%; border: 0; color: inherit; text-align: left; font: inherit; }
+  .card .tx { padding: 10px 0; border-radius: 0; margin: 0; border-top: 1px solid var(--line); }
+  .card .tx:first-of-type { border-top: 0; }
+  .tx .ic { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; flex: none; background: var(--brand-soft); }
+  .tx .mid { flex: 1; min-width: 0; }
+  .tx .mid div:last-child { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tx .val { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .tx .val small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: var(--brand-soft); color: var(--brand); margin-left: 6px; vertical-align: 1px; }
+  .badge.warn { background: #fef3c7; color: #92400e; }
+  .badge.off { background: var(--bg); color: var(--muted); }
+
+  /* Bottom switch in overview */
+  .tabs { position: fixed; left: var(--rail); right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line);
+    display: flex; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); gap: 8px; z-index: 5; }
+  .tabs button { flex: 1; border: 0; border-radius: 12px; padding: 12px; font-size: 15px; font-weight: 600; background: var(--bg); color: var(--muted); }
+  .tabs button.on { background: var(--brand); color: #fff; }
+  @media (prefers-color-scheme: dark) { .tabs button.on { color: #0b1f1c; } }
+  .fab { position: fixed; right: 18px; bottom: calc(24px + env(safe-area-inset-bottom)); width: 60px; height: 60px;
+    border-radius: 50%; border: 0; background: var(--brand); color: #fff; font-size: 32px; line-height: 1; box-shadow: 0 4px 12px rgba(0,0,0,.25); z-index: 6; }
+  body.has-tabs .fab { bottom: calc(86px + env(safe-area-inset-bottom)); }
+  @media (prefers-color-scheme: dark) { .fab { color: #0b1f1c; } }
+
+  /* Sheets (forms) */
+  .sheet { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; align-items: flex-end; z-index: 10; }
+  .sheet.open { display: flex; }
+  .sheet .box { background: var(--card); width: 100%; max-width: 640px; margin: 0 auto; border-radius: 20px 20px 0 0;
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); max-height: 92vh; overflow-y: auto; }
+  .sheet h3 { margin: 0 0 14px; font-size: 18px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 5px; }
+  input, select, textarea { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--text); font-size: 16px; font-family: inherit; }
+  input.amount { font-size: 26px; font-weight: 600; text-align: right; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .cats button { border: 2px solid transparent; background: var(--bg); border-radius: 12px; padding: 8px 2px;
+    font-size: 12px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cats button span { display: block; font-size: 22px; margin-bottom: 2px; }
+  .cats button.on { border-color: var(--brand); background: var(--brand-soft); }
+  .row { display: flex; gap: 10px; margin-top: 18px; }
+  .btn { flex: 1; padding: 14px; border-radius: 12px; border: 0; font-size: 16px; font-weight: 600; }
+  .btn.small { flex: none; padding: 8px 14px; font-size: 14px; }
+  .btn.primary { background: var(--brand); color: #fff; }
+  @media (prefers-color-scheme: dark) { .btn.primary { color: #0b1f1c; } }
+  .btn.ghost { background: var(--bg); color: var(--text); }
+  .btn.danger { background: transparent; color: var(--out); border: 1px solid var(--out); }
+  .setting { display: flex; align-items: center; gap: 10px; padding: 10px 0; border: 0; border-top: 1px solid var(--line);
+    width: 100%; background: none; color: inherit; font: inherit; text-align: left; }
+  .setting:first-of-type { border-top: 0; }
+  .setting .name { flex: 1; }
+  .setting .edit { color: var(--muted); font-size: 14px; }
+  .hint { color: var(--muted); font-size: 14px; line-height: 1.45; }
+  .toast { position: fixed; left: 50%; bottom: calc(160px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: #1c2523; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; display: none; z-index: 20; max-width: 90vw; text-align: center; }
+  [hidden] { display: none !important; }
+  .filter { margin-bottom: 14px; }
+  .filter select { padding: 10px 12px; font-weight: 600; }
+  .acc { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: none; color: inherit;
+    font: inherit; text-align: left; padding: 12px 0; border-top: 1px solid var(--line); }
+  .acc:first-of-type { border-top: 0; }
+  .acc .ic { width: 38px; height: 38px; border-radius: 50%; background: var(--brand-soft); display: grid; place-items: center; font-size: 19px; flex: none; }
+  .acc .name { flex: 1; min-width: 0; }
+  .acc .name small { display: block; color: var(--muted); font-size: 13px; }
+  .acc .val { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .total { display: flex; justify-content: space-between; align-items: baseline; }
+  .total b { font-size: 24px; font-variant-numeric: tabular-nums; }
+  .actions { display: flex; gap: 10px; margin-bottom: 14px; }
+  .linkbtn { width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px; border: 1px dashed var(--brand);
+    background: none; color: var(--brand); font-size: 15px; font-weight: 600; }
+  .check { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 15px; color: var(--text); }
+  .check input { width: 22px; height: 22px; flex: none; }
+  .icons { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 8px; }
+  .icons button { border: 2px solid transparent; background: var(--bg); border-radius: 10px; font-size: 20px; padding: 6px 0; }
+  .icons button.on { border-color: var(--brand); background: var(--brand-soft); }
+  /* Energy */
+  .meter { width: 100%; border: 0; background: var(--card); color: inherit; font: inherit; text-align: left; display: block; }
+  .meter .head { display: flex; align-items: center; gap: 12px; }
+  .meter .head .ic { width: 42px; height: 42px; border-radius: 50%; background: var(--brand-soft); display: grid; place-items: center; font-size: 21px; flex: none; }
+  .meter .head .name { flex: 1; font-weight: 650; }
+  .meter .head .name small { display: block; font-weight: 400; color: var(--muted); font-size: 13px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; text-align: center; }
+  .stats small { display: block; color: var(--muted); font-size: 12px; margin-bottom: 3px; }
+  .stats b { font-size: 15px; font-variant-numeric: tabular-nums; }
+  .notice { margin-top: 12px; padding: 9px 12px; border-radius: 10px; background: var(--bg); font-size: 14px; }
+  .notice.warn { background: #fef3c7; color: #92400e; }
+  .readings { margin-top: 8px; }
+  .reading { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .reading:first-child { border-top: 0; }
+  .reading span:first-child { flex: 1; }
+  .reading small { color: var(--muted); }
+  .reading button { border: 0; background: none; color: var(--out); font-size: 18px; padding: 0 4px; }
+  .addreading { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
+  .addreading button { height: 46px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--brand); color: #fff; font-weight: 600; font-size: 20px; }
+</style>
+</head>
+<body>
+
+<aside class="side" id="side">
+  <button class="menu" id="menuBtn" aria-label="Menu"><span class="i">☰</span><span class="l">Haushaltsmanager</span></button>
+  <button data-view="overview" class="on"><span class="i">◔</span><span class="l">Overview</span></button>
+  <button data-view="accounts"><span class="i">🏦</span><span class="l">Accounts</span></button>
+  <button data-view="energy"><span class="i">⚡</span><span class="l">Energy</span></button>
+  <button data-view="recurring"><span class="i">🔁</span><span class="l">Recurring payments</span></button>
+  <div class="spacer"></div>
+  <button data-view="settings"><span class="i">⚙︎</span><span class="l">Settings</span></button>
+</aside>
+<div class="backdrop" id="backdrop"></div>
+
+<header>
+  <div class="topbar">
+    <h1 id="viewTitle">Overview</h1>
+    <select id="userSel" aria-label="User"></select>
+  </div>
+  <div id="periodBox">
+    <div class="periods" id="periods">
+      <button data-p="month" class="on">Month</button>
+      <button data-p="ytd">YTD</button>
+      <button data-p="12m">TTM</button>
+      <button data-p="custom">Custom</button>
+    </div>
+    <div class="month">
+      <button id="prevP" aria-label="Previous period">‹</button>
+      <span id="periodLabel"></span>
+      <button id="nextP" aria-label="Next period">›</button>
+    </div>
+    <div class="custom" id="customBox" hidden>
+      <input type="date" id="cFrom" aria-label="From"><span>to</span><input type="date" id="cTo" aria-label="To">
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- 1 Overview (with bottom switch Overview / Transactions) -->
+  <section id="view-overview">
+    <div class="filter"><select id="accFilter" aria-label="Account"></select></div>
+    <div id="sub-summary">
+      <div class="card totals">
+        <div><small>Income</small><b class="in" id="tIn"></b></div>
+        <div><small>Expenses</small><b class="out" id="tOut"></b></div>
+        <div><small>Balance</small><b id="tBal"></b></div>
+      </div>
+      <div class="card">
+        <div class="seg" id="chartSeg">
+          <button data-k="out" class="on">Expenses</button>
+          <button data-k="in">Income</button>
+        </div>
+        <div id="chartArea"></div>
+      </div>
+    </div>
+    <div id="sub-list" hidden>
+      <div id="txList"></div>
+    </div>
+  </section>
+
+  <!-- 2 Accounts -->
+  <section id="view-accounts" hidden>
+    <div class="card total"><span>Net worth</span><b id="accTotal"></b></div>
+    <div class="actions">
+      <button class="btn primary" id="transferBtn">⇄ Move money</button>
+      <button class="btn ghost" id="addAccBtn">+ Add account</button>
+    </div>
+    <div class="card">
+      <h2>Accounts</h2>
+      <div id="accList"></div>
+    </div>
+    <div class="card">
+      <h2>Recent transfers</h2>
+      <div id="trList"></div>
+    </div>
+    <p class="hint" style="padding:0 4px">Tap an account to edit it. The balance is the starting balance plus income, minus expenses, plus or minus transfers.</p>
+  </section>
+
+  <!-- 3 Energy -->
+  <section id="view-energy" hidden>
+    <div id="meterList"></div>
+    <button class="linkbtn" id="addMeterBtn">+ Add meter or contract</button>
+    <p class="hint" style="padding:8px 4px 0">Enter the meter reading now and then. The app works out the consumption between readings. Tap a meter to add readings or change the contract details.</p>
+  </section>
+
+  <!-- 4 Recurring payments -->
+  <section id="view-recurring" hidden>
+    <div class="card totals">
+      <div><small>Per month out</small><b class="out" id="rOut"></b></div>
+      <div><small>Per month in</small><b class="in" id="rIn"></b></div>
+      <div><small>Active</small><b id="rCount"></b></div>
+    </div>
+    <div class="card">
+      <h2>Recurring payments</h2>
+      <div id="recList"></div>
+      <button class="linkbtn" id="addRecBtn">+ New recurring payment</button>
+    </div>
+    <p class="hint" style="padding:0 4px">With “Book automatically”, due payments are added as transactions when you open the app. Otherwise they show up here as “due” and you book them with one tap.</p>
+  </section>
+
+  <!-- 5 Settings -->
+  <section id="view-settings" hidden>
+    <div class="card">
+      <h2>Users</h2>
+      <label for="u1Name">User 1</label><input id="u1Name" autocomplete="off">
+      <label for="u2Name">User 2</label><input id="u2Name" autocomplete="off">
+      <p class="hint">“Family” always shows the sum of both users.</p>
+    </div>
+    <div class="card">
+      <h2>Expense categories</h2>
+      <div id="catsOut"></div>
+      <button class="linkbtn" data-add="out">+ Expense category</button>
+    </div>
+    <div class="card">
+      <h2>Income categories</h2>
+      <div id="catsIn"></div>
+      <button class="linkbtn" data-add="in">+ Income category</button>
+    </div>
+    <div class="card">
+      <h2>Backup</h2>
+      <p class="hint">Your data is stored only on this phone. Save a backup now and then, e.g. to Google Drive, so nothing gets lost.</p>
+      <div class="row"><button class="btn primary" id="exportBtn">Save backup</button></div>
+      <div class="row"><button class="btn ghost" id="importBtn">Restore backup</button></div>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+  </section>
+</main>
+
+<div class="tabs" id="tabs">
+  <button data-sub="summary" class="on">Overview</button>
+  <button data-sub="list">Transactions</button>
+</div>
+<button class="fab" id="fab" aria-label="New transaction">+</button>
+
+<!-- Transaction form -->
+<div class="sheet" id="sheet">
+  <div class="box">
+    <h3 id="sheetTitle">New transaction</h3>
+    <div class="seg" id="typeSeg">
+      <button data-k="out" class="on">Expense</button>
+      <button data-k="in">Income</button>
+      <button data-k="transfer">Transfer</button>
+    </div>
+    <label for="fAmount">Amount in €</label>
+    <input id="fAmount" class="amount" inputmode="decimal" placeholder="0.00" autocomplete="off">
+    <div id="fCatWrap"><label>Category</label><div class="cats" id="fCats"></div></div>
+    <label for="fAcc" id="fAccLabel">Account</label>
+    <select id="fAcc"></select>
+    <div id="fToWrap"><label for="fTo">To account</label><select id="fTo"></select></div>
+    <label for="fDate">Date</label>
+    <input id="fDate" type="date">
+    <label for="fNote">Note (optional)</label>
+    <input id="fNote" placeholder="e.g. weekly groceries" autocomplete="off">
+    <div class="row">
+      <button class="btn ghost" id="cancelBtn">Cancel</button>
+      <button class="btn primary" id="saveBtn">Save</button>
+    </div>
+    <div class="row" id="delRow" hidden><button class="btn danger" id="delBtn">Delete transaction</button></div>
+  </div>
+</div>
+
+<!-- Account / category form -->
+<div class="sheet" id="sheet2">
+  <div class="box">
+    <h3 id="s2Title"></h3>
+    <label for="s2Name">Name</label>
+    <input id="s2Name" autocomplete="off">
+    <label>Icon</label>
+    <div class="icons" id="s2Icons"></div>
+    <div id="s2AccWrap">
+      <label for="s2Owner">Belongs to</label>
+      <select id="s2Owner"></select>
+      <label for="s2Start">Starting balance in € (balance before your first transaction)</label>
+      <input id="s2Start" inputmode="decimal" placeholder="0.00" autocomplete="off">
+      <label class="check"><input type="checkbox" id="s2Counted"> Count in net worth and in “All accounts”</label>
+    </div>
+    <div class="row">
+      <button class="btn ghost" id="s2Cancel">Cancel</button>
+      <button class="btn primary" id="s2Save">Save</button>
+    </div>
+    <div class="row" id="s2DelRow"><button class="btn danger" id="s2Del">Delete</button></div>
+  </div>
+</div>
+
+<!-- Meter form -->
+<div class="sheet" id="sheet3">
+  <div class="box">
+    <h3 id="mTitle"></h3>
+    <div class="two">
+      <div><label for="mName">Name</label><input id="mName" autocomplete="off"></div>
+      <div><label for="mUnit">Unit</label><input id="mUnit" placeholder="kWh" autocomplete="off"></div>
+    </div>
+    <label>Icon</label>
+    <div class="icons" id="mIcons"></div>
+    <div class="two">
+      <div><label for="mOwner">Belongs to</label><select id="mOwner"></select></div>
+      <div><label for="mProvider">Provider / tariff</label><input id="mProvider" autocomplete="off"></div>
+    </div>
+    <div class="two">
+      <div><label for="mCancel">Earliest cancellation date</label><input id="mCancel" type="date"></div>
+      <div><label for="mPrice">Price per unit in € (optional)</label><input id="mPrice" inputmode="decimal" placeholder="0.25" autocomplete="off"></div>
+    </div>
+    <label for="mNote">Notes (optional)</label>
+    <input id="mNote" placeholder="e.g. contract number, notice period" autocomplete="off">
+    <div id="mReadWrap">
+      <label>Meter readings</label>
+      <div class="addreading">
+        <div><input id="rDate" type="date" aria-label="Reading date"></div>
+        <div><input id="rValue" inputmode="decimal" placeholder="Reading" aria-label="Reading" autocomplete="off"></div>
+        <button id="rAdd" aria-label="Add reading">+</button>
+      </div>
+      <div class="readings" id="mReadings"></div>
+    </div>
+    <div class="row">
+      <button class="btn ghost" id="mCancelBtn">Close</button>
+      <button class="btn primary" id="mSave">Save</button>
+    </div>
+    <div class="row" id="mDelRow"><button class="btn danger" id="mDel">Delete meter</button></div>
+  </div>
+</div>
+
+<!-- Recurring payment form -->
+<div class="sheet" id="sheet4">
+  <div class="box">
+    <h3 id="pTitle"></h3>
+    <div class="seg" id="pTypeSeg">
+      <button data-k="out" class="on">Expense</button>
+      <button data-k="in">Income</button>
+      <button data-k="transfer">Transfer</button>
+    </div>
+    <label for="pName">Name</label>
+    <input id="pName" placeholder="e.g. Rent, Netflix" autocomplete="off">
+    <label for="pAmount">Amount in €</label>
+    <input id="pAmount" class="amount" inputmode="decimal" placeholder="0.00" autocomplete="off">
+    <div id="pCatWrap"><label>Category</label><div class="cats" id="pCats"></div></div>
+    <label for="pAcc" id="pAccLabel">Account</label>
+    <select id="pAcc"></select>
+    <div id="pToWrap"><label for="pTo">To account</label><select id="pTo"></select></div>
+    <div class="two">
+      <div><label for="pFreq">How often</label>
+        <select id="pFreq">
+          <option value="weekly">Every week</option>
+          <option value="monthly" selected>Every month</option>
+          <option value="quarterly">Every 3 months</option>
+          <option value="halfyearly">Every 6 months</option>
+          <option value="yearly">Every year</option>
+        </select></div>
+      <div><label for="pNext">Next payment</label><input id="pNext" type="date"></div>
+    </div>
+    <label for="pEnd">Ends on (optional)</label>
+    <input id="pEnd" type="date">
+    <label class="check"><input type="checkbox" id="pAuto" checked> Book automatically when due</label>
+    <label class="check"><input type="checkbox" id="pActive" checked> Active (untick to pause)</label>
+    <div class="row">
+      <button class="btn ghost" id="pCancel">Cancel</button>
+      <button class="btn primary" id="pSave">Save</button>
+    </div>
+    <div class="row" id="pDelRow"><button class="btn danger" id="pDel">Delete recurring payment</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+// ================= Data =================
+const KEY = "haushaltsmanager-data";
+const USER_KEY = "haushaltsmanager-user";
+const COLORS = ["#0f766e","#f59e0b","#6366f1","#ec4899","#14b8a6","#84cc16","#ef4444","#8b5cf6","#0ea5e9","#f97316","#22c55e","#a16207"];
+
+const DEFAULT = {
+  version: 3,
+  users: [{ id: "u1", name: "User 1" }, { id: "u2", name: "User 2" }],
+  categories: [
+    { id: "lebensmittel", type: "out", name: "Groceries", icon: "🛒" },
+    { id: "wohnen", type: "out", name: "Housing", icon: "🏠" },
+    { id: "verkehr", type: "out", name: "Transport", icon: "🚗" },
+    { id: "freizeit", type: "out", name: "Leisure", icon: "🎉" },
+    { id: "kleidung", type: "out", name: "Clothing", icon: "👕" },
+    { id: "gesundheit", type: "out", name: "Health", icon: "💊" },
+    { id: "vertraege", type: "out", name: "Bills & contracts", icon: "📄" },
+    { id: "sonstiges-out", type: "out", name: "Other", icon: "📦" },
+    { id: "gehalt", type: "in", name: "Salary", icon: "💼" },
+    { id: "geschenk", type: "in", name: "Gift", icon: "🎁" },
+    { id: "erstattung", type: "in", name: "Refund", icon: "↩️" },
+    { id: "sonstiges-in", type: "in", name: "Other", icon: "💶" }
+  ],
+  // start = starting balance in cents, owner = "u1" | "u2", excluded = not counted in net worth
+  accounts: [
+    { id: "giro", name: "Current account", icon: "🏦", start: 0, owner: "u1" },
+    { id: "bargeld", name: "Cash", icon: "💵", start: 0, owner: "u1" },
+    { id: "giro-u2", name: "Current account", icon: "🏦", start: 0, owner: "u2" }
+  ],
+  // { id, type: "in"|"out"|"transfer", amount (cents), categoryId, accountId, toAccountId, date, note, recurringId }
+  transactions: [],
+  // { id, name, icon, unit, owner, provider, cancelDate, price (cents per unit, optional), note, readings: [{ id, date, value }] }
+  meters: [
+    { id: "strom", name: "Electricity", icon: "⚡", unit: "kWh", owner: "u1", readings: [] },
+    { id: "warmwasser", name: "Hot water", icon: "🔥", unit: "kWh", owner: "u1", readings: [] },
+    { id: "kaltwasser", name: "Cold water", icon: "💧", unit: "m³", owner: "u1", readings: [] }
+  ],
+  // { id, name, type, amount, categoryId, accountId, toAccountId, freq, day (anchor day of month), next, end, auto, active }
+  recurring: []
+};
+
+const ICONS = ["🛒","🏠","🚗","🎉","👕","💊","📄","📦","🍽️","☕","🎮","📚","✈️","🐾","👶","💡",
+  "📱","🎁","💼","💶","↩️","🏦","💵","💳","🐷","📈","🏷️","⛽","🚌","🏋️","💇","🧾",
+  "🍔","🍸","🥦","🔧","🧽","🛡️","💆","🪥","📺","❤️","🏙️","👛","🪙","💸","👨‍👩‍👧","ℹ️"];
+const METER_ICONS = ["⚡","🔥","💧","♨️","🌡️","⛽","🔌","🏠","📶","📱","🚿","🌞"];
+
+let data = load();
+function load() {
+  let d;
+  try { const raw = localStorage.getItem(KEY); if (raw) d = JSON.parse(raw); } catch (e) {}
+  return normalize(d || structuredClone(DEFAULT));
+}
+// Makes sure older data or backups have all fields.
+function normalize(d) {
+  if (!Array.isArray(d.users) || d.users.length < 2) d.users = structuredClone(DEFAULT.users);
+  if (!Array.isArray(d.categories)) d.categories = structuredClone(DEFAULT.categories);
+  if (!Array.isArray(d.transactions)) d.transactions = [];
+  if (!Array.isArray(d.accounts) || !d.accounts.length) d.accounts = structuredClone(DEFAULT.accounts);
+  d.accounts.forEach((a) => { if (a.owner !== "u1" && a.owner !== "u2") a.owner = "u1"; });
+  if (!Array.isArray(d.meters)) d.meters = structuredClone(DEFAULT.meters);
+  d.meters.forEach((m) => { if (!Array.isArray(m.readings)) m.readings = []; if (m.owner !== "u2") m.owner = "u1"; });
+  if (!Array.isArray(d.recurring)) d.recurring = [];
+  const first = d.accounts[0].id;
+  d.transactions.forEach((t) => { if (!d.accounts.some((a) => a.id === t.accountId)) t.accountId = first; });
+  d.version = 3;
+  return d;
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(data)); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+// ================= Helpers =================
+const $ = (id) => document.getElementById(id);
+const LOCALE = "en-IE"; // English with euro formatting (€1,234.56)
+const eur = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "EUR" });
+const money = (cents) => eur.format(cents / 100);
+const num = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 });
+const monthFmt = new Intl.DateTimeFormat(LOCALE, { month: "long", year: "numeric" });
+const shortFmt = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", year: "numeric" });
+const dmFmt = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short" });
+const dayFmt = new Intl.DateTimeFormat(LOCALE, { weekday: "long", day: "numeric", month: "long" });
+const dayFmtY = new Intl.DateTimeFormat(LOCALE, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const today = () => iso(new Date());
+const parseIso = (s) => new Date(s + "T12:00");
+const fmtDate = (s) => shortFmt.format(parseIso(s));
+const daysBetween = (a, b) => Math.round((parseIso(b) - parseIso(a)) / 86400000);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const cat = (id) => data.categories.find((c) => c.id === id) || { name: "No category", icon: "❔", type: "out" };
+const acc = (id) => data.accounts.find((a) => a.id === id) || { name: "?", icon: "❔" };
+const userName = (id) => (data.users.find((u) => u.id === id) || { name: id }).name;
+function catColor(id) {
+  if (cat(id).color) return cat(id).color;
+  const list = data.categories.filter((c) => c.type === cat(id).type);
+  const i = list.findIndex((c) => c.id === id);
+  return COLORS[(i < 0 ? list.length : i) % COLORS.length];
+}
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.display = "none"), 2600); }
+// Accepts "12,50", "12.50", "1.234,50" and "1,234.50".
+function parseNumber(s) {
+  s = String(s).trim().replace(/\s|€/g, "");
+  if (!s) return null;
+  const lc = s.lastIndexOf(","), ld = s.lastIndexOf(".");
+  if (lc > -1 && ld > -1) s = lc > ld ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  else if (lc > -1) s = s.replace(",", ".");
+  const n = Number(s);
+  return isFinite(n) ? n : null;
+}
+function parseAmount(s) { const n = parseNumber(s); return n !== null && n > 0 ? Math.round(n * 100) : null; }
+const fmtInput = (cents) => (cents / 100).toFixed(2);
+
+// ================= Users =================
+let curUser = localStorage.getItem(USER_KEY) || "u1"; // "u1" | "u2" | "family"
+const inScope = (owner) => curUser === "family" || owner === curUser;
+const visibleAccounts = () => data.accounts.filter((a) => inScope(a.owner));
+const isVisibleAcc = (id) => inScope(acc(id).owner);
+const counted = (id) => isVisibleAcc(id) && !acc(id).excluded;
+const touches = (t, id) => t.accountId === id || t.toAccountId === id;
+const defaultOwner = () => (curUser === "family" ? "u1" : curUser);
+
+function balance(a) {
+  return data.transactions.reduce((s, t) => {
+    if (t.type === "transfer") return s + (t.toAccountId === a.id ? t.amount : 0) - (t.accountId === a.id ? t.amount : 0);
+    return t.accountId === a.id ? s + (t.type === "in" ? t.amount : -t.amount) : s;
+  }, a.start || 0);
+}
+
+// ================= Periods =================
+let period = "month";               // "month" | "ytd" | "12m" | "custom"
+let cur = new Date(); cur.setDate(1); // selected month
+let yearsBack = 0;                  // steps back for "ytd" and "12m"
+let custom = { from: iso(new Date(new Date().getFullYear(), new Date().getMonth(), 1)), to: today() };
+let view = "overview", sub = "summary", chartType = "out", accFilter = "all";
+
+function range() {
+  const now = new Date();
+  if (period === "month") return { from: iso(new Date(cur.getFullYear(), cur.getMonth(), 1)), to: iso(new Date(cur.getFullYear(), cur.getMonth() + 1, 0)) };
+  const y = now.getFullYear() - yearsBack;
+  const end = new Date(y, now.getMonth(), Math.min(now.getDate(), new Date(y, now.getMonth() + 1, 0).getDate()));
+  if (period === "ytd") return { from: `${y}-01-01`, to: iso(end) };
+  if (period === "12m") return { from: iso(new Date(end.getFullYear() - 1, end.getMonth(), end.getDate() + 1)), to: iso(end) };
+  return custom.from <= custom.to ? { ...custom } : { from: custom.to, to: custom.from };
+}
+function periodLabel() {
+  const { from, to } = range();
+  if (period === "month") return monthFmt.format(cur);
+  if (period === "ytd") return `${dmFmt.format(parseIso(from))} – ${fmtDate(to)}`;
+  return `${fmtDate(from)} – ${fmtDate(to)}`;
+}
+function periodTx() {
+  const { from, to } = range();
+  return data.transactions.filter((t) => t.date >= from && t.date <= to &&
+    (accFilter === "all" ? counted(t.accountId) || (t.toAccountId && counted(t.toAccountId)) : touches(t, accFilter)));
+}
+
+// ================= Recurring payments =================
+const FREQ = { weekly: "Weekly", monthly: "Monthly", quarterly: "Every 3 months", halfyearly: "Every 6 months", yearly: "Yearly" };
+const PER_MONTH = { weekly: 52 / 12, monthly: 1, quarterly: 1 / 3, halfyearly: 1 / 6, yearly: 1 / 12 };
+const MONTHS = { monthly: 1, quarterly: 3, halfyearly: 6, yearly: 12 };
+function nextDate(dateStr, freq, day) {
+  const d = parseIso(dateStr);
+  if (freq === "weekly") { d.setDate(d.getDate() + 7); return iso(d); }
+  const y = d.getFullYear(), m = d.getMonth() + MONTHS[freq];
+  const last = new Date(y, m + 1, 0).getDate();
+  return iso(new Date(y, m, Math.min(day || d.getDate(), last)));
+}
+const recEnded = (r) => r.end && r.next > r.end;
+const recDue = (r) => r.active && !recEnded(r) && r.next <= today();
+function bookRecurring(r) {
+  const t = { id: uid(), type: r.type, amount: r.amount, accountId: r.accountId, date: r.next, note: r.name, recurringId: r.id };
+  if (r.type === "transfer") t.toAccountId = r.toAccountId; else t.categoryId = r.categoryId;
+  data.transactions.push(t);
+  r.next = nextDate(r.next, r.freq, r.day);
+}
+// Books everything that is due for payments with "Book automatically".
+function processRecurring() {
+  let n = 0;
+  data.recurring.forEach((r) => {
+    let guard = 0;
+    while (r.auto && recDue(r) && guard++ < 600) { bookRecurring(r); n++; }
+  });
+  if (n) { save(); toast(`${n} recurring payment${n === 1 ? "" : "s"} booked`); }
+}
+
+// ================= Rendering =================
+const TITLES = { overview: "Overview", accounts: "Accounts", energy: "Energy", recurring: "Recurring payments", settings: "Settings" };
+
+function render() {
+  $("userSel").innerHTML = data.users.map((u) => `<option value="${u.id}">${esc(u.name)}</option>`).join("") + `<option value="family">Family</option>`;
+  $("userSel").value = curUser;
+  $("viewTitle").textContent = TITLES[view];
+  document.querySelectorAll("#side [data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === view));
+  Object.keys(TITLES).forEach((k) => ($("view-" + k).hidden = k !== view));
+  $("periodBox").hidden = view !== "overview";
+  $("tabs").hidden = view !== "overview";
+  document.body.classList.toggle("has-tabs", view === "overview");
+  $("fab").hidden = view !== "overview";
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.sub === sub));
+  $("sub-summary").hidden = sub !== "summary";
+  $("sub-list").hidden = sub !== "list";
+
+  renderAccountSelects();
+  renderOverview();
+  renderAccounts();
+  renderEnergy();
+  renderRecurring();
+  renderSettings();
+}
+
+function renderAccountSelects() {
+  if (accFilter !== "all" && !visibleAccounts().some((a) => a.id === accFilter)) accFilter = "all";
+  const opt = (a) => `<option value="${a.id}">${esc(a.icon)} ${esc(a.name)}${curUser === "family" ? " · " + esc(userName(a.owner)) : ""}</option>`;
+  $("accFilter").innerHTML = `<option value="all">All accounts</option>` + visibleAccounts().map(opt).join("");
+  $("accFilter").value = accFilter;
+  const all = data.accounts.map(opt).join("");
+  ["fAcc", "fTo", "pAcc", "pTo"].forEach((id) => { const v = $(id).value; $(id).innerHTML = all; if (v) $(id).value = v; });
+}
+
+function renderOverview() {
+  document.querySelectorAll("#periods button").forEach((b) => b.classList.toggle("on", b.dataset.p === period));
+  $("periodLabel").textContent = periodLabel();
+  $("prevP").disabled = period === "custom";
+  $("nextP").disabled = period === "custom" || (period !== "month" && yearsBack === 0);
+  $("customBox").hidden = period !== "custom";
+  $("cFrom").value = custom.from; $("cTo").value = custom.to;
+
+  const all = periodTx();
+  // Categories with noStats (e.g. balance adjustments) change balances but not income/expense figures.
+  const tx = all.filter((t) => t.type !== "transfer" && !cat(t.categoryId).noStats && (accFilter !== "all" || counted(t.accountId)));
+  const sumIn = tx.filter((t) => t.type === "in").reduce((a, t) => a + t.amount, 0);
+  const sumOut = tx.filter((t) => t.type === "out").reduce((a, t) => a + t.amount, 0);
+  $("tIn").textContent = money(sumIn);
+  $("tOut").textContent = money(sumOut);
+  $("tBal").textContent = money(sumIn - sumOut);
+  $("tBal").className = sumIn - sumOut < 0 ? "out" : "in";
+  renderChart(tx);
+  $("txList").innerHTML = all.length ? txRows(all, true) : `<div class="empty">No transactions in this period.</div>`;
+}
+
+function renderChart(tx) {
+  const by = {};
+  tx.filter((t) => t.type === chartType).forEach((t) => (by[t.categoryId] = (by[t.categoryId] || 0) + t.amount));
+  const total = Object.values(by).reduce((a, b) => a + b, 0);
+  const rows = Object.entries(by).sort((a, b) => b[1] - a[1]);
+  if (!total) {
+    $("chartArea").innerHTML = `<div class="empty">No ${chartType === "out" ? "expenses" : "income"} in this period.<br>Tap + to add one.</div>`;
+    return;
+  }
+  const R = 80, C = 2 * Math.PI * R;
+  let off = 0, arcs = "";
+  rows.forEach(([id, v]) => {
+    const len = (v / total) * C;
+    arcs += `<circle r="${R}" cx="110" cy="110" fill="none" stroke="${catColor(id)}" stroke-width="44"
+      stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 110 110)"/>`;
+    off += len;
+  });
+  const legend = rows.map(([id, v]) => {
+    const c = cat(id);
+    return `<li><span class="dot" style="background:${catColor(id)}"></span><span class="name">${esc(c.icon)} ${esc(c.name)}</span>
+      <span class="pct">${Math.round((v / total) * 100)}%</span><span class="amt">${money(v)}</span></li>`;
+  }).join("");
+  $("chartArea").innerHTML = `<div class="chart-wrap"><svg class="pie" viewBox="0 0 220 220" role="img" aria-label="Pie chart">${arcs}
+    <text x="110" y="104" text-anchor="middle" font-size="12" fill="currentColor" opacity=".6">Total</text>
+    <text x="110" y="124" text-anchor="middle" font-size="16" font-weight="600" fill="currentColor">${money(total)}</text></svg></div>
+    <ul class="legend">${legend}</ul>`;
+}
+
+function txRow(t, withDate) {
+  const dateSmall = withDate ? `<small>${fmtDate(t.date)}</small>` : "";
+  if (t.type === "transfer") {
+    const sign = accFilter === t.toAccountId ? "+" : accFilter === t.accountId ? "−" : "";
+    return `<button class="tx" data-tx="${t.id}"><span class="ic">⇄</span>
+      <span class="mid"><div>Transfer</div><div>${esc(acc(t.accountId).name)} → ${esc(acc(t.toAccountId).name)}${t.note ? " · " + esc(t.note) : ""}</div></span>
+      <span class="val">${dateSmall}${sign}${money(t.amount)}</span></button>`;
+  }
+  const c = cat(t.categoryId);
+  return `<button class="tx" data-tx="${t.id}"><span class="ic" style="background:${catColor(t.categoryId)}22">${esc(c.icon)}</span>
+    <span class="mid"><div>${esc(c.name)}${t.recurringId ? " 🔁" : ""}</div><div>${esc(acc(t.accountId).name)}${t.note ? " · " + esc(t.note) : ""}</div></span>
+    <span class="val ${t.type}">${dateSmall}${t.type === "out" ? "−" : "+"}${money(t.amount)}</span></button>`;
+}
+function txRows(list, withDays) {
+  const sorted = [...list].sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+  const thisYear = String(new Date().getFullYear());
+  let html = "", lastDay = "";
+  sorted.forEach((t) => {
+    if (withDays && t.date !== lastDay) {
+      lastDay = t.date;
+      html += `<div class="day">${(t.date.startsWith(thisYear) ? dayFmt : dayFmtY).format(parseIso(t.date))}</div>`;
+    }
+    html += txRow(t);
+  });
+  return html;
+}
+
+function renderAccounts() {
+  let total = 0;
+  const list = visibleAccounts();
+  $("accList").innerHTML = list.length ? list.map((a) => {
+    const b = balance(a); if (!a.excluded) total += b;
+    const n = data.transactions.filter((t) => touches(t, a.id)).length;
+    const extra = [curUser === "family" ? esc(userName(a.owner)) : "", `${n} transaction${n === 1 ? "" : "s"}`, a.excluded ? "not in net worth" : ""].filter(Boolean).join(" · ");
+    return `<button class="acc" data-acc="${a.id}"><span class="ic">${esc(a.icon)}</span>
+      <span class="name">${esc(a.name)}<small>${extra}</small></span>
+      <span class="val ${b < 0 ? "out" : ""}">${money(b)}</span></button>`;
+  }).join("") : `<div class="empty">No accounts yet.</div>`;
+  $("accTotal").textContent = money(total);
+  $("accTotal").className = total < 0 ? "out" : "";
+  const transfers = data.transactions.filter((t) => t.type === "transfer" && (isVisibleAcc(t.accountId) || isVisibleAcc(t.toAccountId)))
+    .sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id)).slice(0, 8);
+  $("trList").innerHTML = transfers.length ? transfers.map((t) => txRow(t, true)).join("") : `<div class="empty">No transfers yet.</div>`;
+}
+
+function meterStats(m) {
+  const r = [...m.readings].sort((a, b) => a.date.localeCompare(b.date));
+  const last = r[r.length - 1], prev = r[r.length - 2];
+  const s = { last, sinceLast: null, perMonth: null, perYear: null };
+  if (!prev) return s;
+  s.sinceLast = last.value - prev.value;
+  // Average over the last 12 months of readings (or over all of them, if there are fewer).
+  const ld = parseIso(last.date);
+  const cutoff = iso(new Date(ld.getFullYear() - 1, ld.getMonth(), ld.getDate()));
+  let base = r.find((x) => x.date >= cutoff);
+  if (!base || base === last) base = prev;
+  const days = daysBetween(base.date, last.date);
+  if (days > 0) { const perDay = (last.value - base.value) / days; s.perMonth = perDay * 30.44; s.perYear = perDay * 365; }
+  return s;
+}
+function cancelNotice(m) {
+  if (!m.cancelDate) return "";
+  const d = daysBetween(today(), m.cancelDate);
+  if (d < 0) return `<div class="notice">Earliest cancellation date was ${fmtDate(m.cancelDate)}.</div>`;
+  return `<div class="${d <= 60 ? "notice warn" : "notice"}">Earliest cancellation: <b>${fmtDate(m.cancelDate)}</b> (in ${d} day${d === 1 ? "" : "s"})</div>`;
+}
+function renderEnergy() {
+  const list = data.meters.filter((m) => inScope(m.owner));
+  $("meterList").innerHTML = list.length ? list.map((m) => {
+    const s = meterStats(m), u = esc(m.unit || "");
+    const subline = [curUser === "family" ? esc(userName(m.owner)) : "", esc(m.provider || ""),
+      s.last ? `Last reading ${num.format(s.last.value)} ${u} on ${fmtDate(s.last.date)}` : "No readings yet"].filter(Boolean).join(" · ");
+    const cost = s.perMonth !== null && m.price ? `<div class="notice">Estimated cost ≈ ${money(Math.round(s.perMonth * m.price))} per month</div>` : "";
+    return `<button class="card meter" data-meter="${m.id}">
+      <div class="head"><span class="ic">${esc(m.icon || "⚡")}</span><span class="name">${esc(m.name)}<small>${subline}</small></span></div>
+      <div class="stats">
+        <div><small>Since last reading</small><b>${s.sinceLast !== null ? num.format(Math.round(s.sinceLast * 100) / 100) + " " + u : "–"}</b></div>
+        <div><small>Per month (avg)</small><b>${s.perMonth !== null ? num.format(Math.round(s.perMonth * 10) / 10) + " " + u : "–"}</b></div>
+        <div><small>Per year (est.)</small><b>${s.perYear !== null ? num.format(Math.round(s.perYear)) + " " + u : "–"}</b></div>
+      </div>
+      ${cost}${cancelNotice(m)}
+    </button>`;
+  }).join("") : `<div class="card empty">No meters yet.</div>`;
+}
+
+function renderRecurring() {
+  const list = data.recurring.filter((r) => isVisibleAcc(r.accountId) || (r.toAccountId && isVisibleAcc(r.toAccountId)))
+    .sort((a, b) => (b.active - a.active) || a.next.localeCompare(b.next));
+  let pmOut = 0, pmIn = 0, active = 0;
+  list.forEach((r) => {
+    if (!r.active || recEnded(r)) return;
+    active++;
+    if (r.type === "out") pmOut += r.amount * PER_MONTH[r.freq];
+    if (r.type === "in") pmIn += r.amount * PER_MONTH[r.freq];
+  });
+  $("rOut").textContent = money(Math.round(pmOut));
+  $("rIn").textContent = money(Math.round(pmIn));
+  $("rCount").textContent = active;
+  $("recList").innerHTML = list.length ? list.map((r) => {
+    const icon = r.type === "transfer" ? "⇄" : cat(r.categoryId).icon;
+    let status = "";
+    if (!r.active) status = `<span class="badge off">paused</span>`;
+    else if (recEnded(r)) status = `<span class="badge off">ended</span>`;
+    else if (recDue(r)) status = `<span class="badge warn">due</span>`;
+    const when = r.active && !recEnded(r) ? `next ${fmtDate(r.next)}` : "";
+    const acct = r.type === "transfer" ? `${esc(acc(r.accountId).name)} → ${esc(acc(r.toAccountId).name)}` : esc(acc(r.accountId).name);
+    const book = recDue(r) && !r.auto ? `<span class="btn primary small" data-book="${r.id}">Book</span>` : "";
+    const sign = r.type === "out" ? "−" : r.type === "in" ? "+" : "";
+    return `<button class="tx" data-rec="${r.id}"><span class="ic">${esc(icon)}</span>
+      <span class="mid"><div>${esc(r.name)}${status}</div><div>${FREQ[r.freq]} · ${acct}${when ? " · " + when : ""}</div></span>
+      <span class="val ${r.type}">${sign}${money(r.amount)}</span>${book}</button>`;
+  }).join("") : `<div class="empty">No recurring payments yet.</div>`;
+}
+
+function renderSettings() {
+  if (document.activeElement !== $("u1Name")) $("u1Name").value = userName("u1");
+  if (document.activeElement !== $("u2Name")) $("u2Name").value = userName("u2");
+  const row = (c) => `<button class="setting" data-editcat="${c.id}"><span>${esc(c.icon)}</span><span class="name">${esc(c.name)}</span>
+    <span class="edit">Edit ›</span></button>`;
+  $("catsOut").innerHTML = data.categories.filter((c) => c.type === "out").map(row).join("");
+  $("catsIn").innerHTML = data.categories.filter((c) => c.type === "in").map(row).join("");
+}
+
+function setView(v) { view = v; closeSide(); render(); window.scrollTo(0, 0); }
+function openSide() { $("side").classList.add("open"); $("backdrop").classList.add("show"); }
+function closeSide() { $("side").classList.remove("open"); $("backdrop").classList.remove("show"); }
+
+// ================= Shared pickers =================
+function drawCats(boxId, type, selected) {
+  const list = data.categories.filter((c) => c.type === type);
+  if (!list.some((c) => c.id === selected)) selected = list[0] && list[0].id;
+  $(boxId).innerHTML = list.map((c) => `<button data-cat="${c.id}" class="${c.id === selected ? "on" : ""}"><span>${esc(c.icon)}</span>${esc(c.name)}</button>`).join("");
+  return selected;
+}
+function drawIcons(boxId, icons, current) {
+  const list = icons.includes(current) ? icons : [current, ...icons.slice(0, -1)];
+  $(boxId).innerHTML = list.map((i) => `<button data-icon="${esc(i)}" class="${i === current ? "on" : ""}">${esc(i)}</button>`).join("");
+}
+const firstVisibleAcc = () => (accFilter !== "all" ? accFilter : (visibleAccounts()[0] || data.accounts[0]).id);
+const otherAcc = (id) => (visibleAccounts().find((a) => a.id !== id) || data.accounts.find((a) => a.id !== id) || data.accounts[0]).id;
+
+// ================= Transaction form =================
+let editId = null, fType = "out", fCat = null;
+function openForm(t, presetType) {
+  editId = t ? t.id : null;
+  fType = t ? t.type : (presetType || chartType);
+  fCat = t ? t.categoryId : null;
+  $("sheetTitle").textContent = t ? "Edit transaction" : fType === "transfer" ? "Move money" : "New transaction";
+  $("fAmount").value = t ? fmtInput(t.amount) : "";
+  const { from, to } = range();
+  $("fDate").value = t ? t.date : (view !== "overview" || (today() >= from && today() <= to) ? today() : to);
+  $("fNote").value = t ? t.note || "" : "";
+  $("fAcc").value = t ? t.accountId : firstVisibleAcc();
+  $("fTo").value = t && t.toAccountId ? t.toAccountId : otherAcc($("fAcc").value);
+  $("delRow").hidden = !t;
+  drawFormType();
+  $("sheet").classList.add("open");
+  if (!t) setTimeout(() => $("fAmount").focus(), 50);
+}
+function drawFormType() {
+  document.querySelectorAll("#typeSeg button").forEach((b) => b.classList.toggle("on", b.dataset.k === fType));
+  const tr = fType === "transfer";
+  $("fCatWrap").hidden = tr; $("fToWrap").hidden = !tr;
+  $("fAccLabel").textContent = tr ? "From account" : "Account";
+  if (!tr) fCat = drawCats("fCats", fType, fCat);
+}
+function closeForm() { $("sheet").classList.remove("open"); }
+function saveForm() {
+  const amount = parseAmount($("fAmount").value);
+  if (!amount) { toast("Please enter an amount"); return; }
+  const tr = fType === "transfer";
+  if (!tr && !fCat) { toast("Please choose a category"); return; }
+  if (tr && $("fAcc").value === $("fTo").value) { toast("Please choose two different accounts"); return; }
+  const date = $("fDate").value || today();
+  const old = editId && data.transactions.find((t) => t.id === editId);
+  const entry = { id: editId || uid(), type: fType, amount, accountId: $("fAcc").value, date, note: $("fNote").value.trim() };
+  if (old && old.recurringId) entry.recurringId = old.recurringId;
+  if (tr) entry.toAccountId = $("fTo").value; else entry.categoryId = fCat;
+  if (old) data.transactions = data.transactions.map((t) => (t.id === editId ? entry : t));
+  else data.transactions.push(entry);
+  save(); closeForm();
+  if (view === "overview") {
+    const { from, to } = range();
+    if (date < from || date > to) { period = "month"; yearsBack = 0; cur = parseIso(date); cur.setDate(1); }
+  }
+  render();
+  toast(old ? "Updated" : "Saved");
+}
+
+// ================= Account / category form =================
+let s2 = null; // { kind: "cat"|"acc", item, type, icon }
+function openEdit(kind, item, type) {
+  s2 = { kind, item, type: item ? item.type : type, icon: item ? item.icon : (kind === "acc" ? "🏦" : type === "in" ? "💶" : "🏷️") };
+  const what = kind === "acc" ? "account" : (s2.type === "in" ? "income category" : "expense category");
+  $("s2Title").textContent = item ? `Edit ${what}` : `New ${what}`;
+  $("s2Name").value = item ? item.name : "";
+  $("s2AccWrap").hidden = kind !== "acc";
+  $("s2Owner").innerHTML = data.users.map((u) => `<option value="${u.id}">${esc(u.name)}</option>`).join("");
+  $("s2Owner").value = item && item.owner ? item.owner : defaultOwner();
+  $("s2Start").value = kind === "acc" && item && item.start ? fmtInput(item.start) : "";
+  $("s2Counted").checked = !(item && item.excluded);
+  $("s2DelRow").hidden = !item;
+  drawIcons("s2Icons", ICONS, s2.icon);
+  $("sheet2").classList.add("open");
+}
+function closeEdit() { $("sheet2").classList.remove("open"); s2 = null; }
+function saveEdit() {
+  const name = $("s2Name").value.trim();
+  if (!name) { toast("Please enter a name"); return; }
+  if (s2.kind === "acc") {
+    const raw = $("s2Start").value.trim();
+    const n = raw ? parseNumber(raw.replace("−", "-")) : 0;
+    if (n === null) { toast("Starting balance is not a number"); return; }
+    const fields = { name, icon: s2.icon, start: Math.round(n * 100), excluded: !$("s2Counted").checked, owner: $("s2Owner").value };
+    if (s2.item) Object.assign(s2.item, fields); else data.accounts.push({ id: uid(), ...fields });
+  } else {
+    if (s2.item) Object.assign(s2.item, { name, icon: s2.icon });
+    else data.categories.push({ id: uid(), type: s2.type, name, icon: s2.icon });
+  }
+  save(); closeEdit(); render(); toast("Saved");
+}
+function deleteEdit() {
+  const it = s2.item;
+  if (s2.kind === "acc") {
+    if (data.accounts.length === 1) { toast("At least one account is needed"); return; }
+    const n = data.transactions.filter((t) => touches(t, it.id)).length;
+    if (n) { toast(`This account still has ${n} transaction(s). Delete or move them first.`); return; }
+    if (data.recurring.some((r) => touches(r, it.id))) { toast("A recurring payment still uses this account"); return; }
+    if (!confirm(`Delete account “${it.name}”?`)) return;
+    data.accounts = data.accounts.filter((a) => a.id !== it.id);
+  } else {
+    const n = data.transactions.filter((t) => t.categoryId === it.id).length;
+    if (n) { toast(`Still used by ${n} transaction(s)`); return; }
+    if (data.recurring.some((r) => r.categoryId === it.id)) { toast("A recurring payment still uses this category"); return; }
+    if (!confirm(`Delete category “${it.name}”?`)) return;
+    data.categories = data.categories.filter((c) => c.id !== it.id);
+  }
+  save(); closeEdit(); render(); toast("Deleted");
+}
+
+// ================= Meter form =================
+let mEdit = null; // working copy, saved with "Save"
+function openMeter(m) {
+  mEdit = m ? structuredClone(m) : { id: uid(), name: "", icon: "⚡", unit: "kWh", owner: defaultOwner(), readings: [], isNew: true };
+  $("mTitle").textContent = m ? m.name : "New meter or contract";
+  $("mName").value = mEdit.name; $("mUnit").value = mEdit.unit || "";
+  $("mOwner").innerHTML = data.users.map((u) => `<option value="${u.id}">${esc(u.name)}</option>`).join("");
+  $("mOwner").value = mEdit.owner;
+  $("mProvider").value = mEdit.provider || ""; $("mCancel").value = mEdit.cancelDate || "";
+  $("mPrice").value = mEdit.price ? String(mEdit.price / 100) : "";
+  $("mNote").value = mEdit.note || "";
+  $("rDate").value = today(); $("rValue").value = "";
+  $("mDelRow").hidden = !m;
+  drawIcons("mIcons", METER_ICONS, mEdit.icon);
+  drawReadings();
+  $("sheet3").classList.add("open");
+}
+function drawReadings() {
+  const r = [...mEdit.readings].sort((a, b) => b.date.localeCompare(a.date));
+  const u = esc($("mUnit").value || "");
+  $("mReadings").innerHTML = r.length ? r.map((x, i) => {
+    const prev = r[i + 1];
+    const diff = prev ? ` <small>(+${num.format(Math.round((x.value - prev.value) * 100) / 100)} ${u} in ${daysBetween(prev.date, x.date)} days)</small>` : "";
+    return `<div class="reading"><span>${fmtDate(x.date)}</span><span>${num.format(x.value)} ${u}${diff}</span><button data-delr="${x.id}" aria-label="Delete reading">×</button></div>`;
+  }).join("") : `<div class="hint">No readings yet.</div>`;
+}
+function saveMeter() {
+  const name = $("mName").value.trim();
+  if (!name) { toast("Please enter a name"); return; }
+  const price = $("mPrice").value.trim() ? parseNumber($("mPrice").value) : null;
+  Object.assign(mEdit, { name, unit: $("mUnit").value.trim(), owner: $("mOwner").value, provider: $("mProvider").value.trim(),
+    cancelDate: $("mCancel").value || "", price: price ? Math.round(price * 100) : null, note: $("mNote").value.trim() });
+  const isNew = mEdit.isNew; delete mEdit.isNew;
+  if (isNew) data.meters.push(mEdit); else data.meters = data.meters.map((m) => (m.id === mEdit.id ? mEdit : m));
+  save(); $("sheet3").classList.remove("open"); render(); toast("Saved");
+}
+
+// ================= Recurring form =================
+let pEdit = null, pType = "out", pCat = null;
+function openRec(r) {
+  pEdit = r || null;
+  pType = r ? r.type : "out";
+  pCat = r ? r.categoryId : null;
+  $("pTitle").textContent = r ? "Edit recurring payment" : "New recurring payment";
+  $("pName").value = r ? r.name : "";
+  $("pAmount").value = r ? fmtInput(r.amount) : "";
+  $("pAcc").value = r ? r.accountId : firstVisibleAcc();
+  $("pTo").value = r && r.toAccountId ? r.toAccountId : otherAcc($("pAcc").value);
+  $("pFreq").value = r ? r.freq : "monthly";
+  $("pNext").value = r ? r.next : today();
+  $("pEnd").value = r && r.end ? r.end : "";
+  $("pAuto").checked = r ? !!r.auto : true;
+  $("pActive").checked = r ? !!r.active : true;
+  $("pDelRow").hidden = !r;
+  drawRecType();
+  $("sheet4").classList.add("open");
+}
+function drawRecType() {
+  document.querySelectorAll("#pTypeSeg button").forEach((b) => b.classList.toggle("on", b.dataset.k === pType));
+  const tr = pType === "transfer";
+  $("pCatWrap").hidden = tr; $("pToWrap").hidden = !tr;
+  $("pAccLabel").textContent = tr ? "From account" : "Account";
+  if (!tr) pCat = drawCats("pCats", pType, pCat);
+}
+function saveRec() {
+  const name = $("pName").value.trim();
+  const amount = parseAmount($("pAmount").value);
+  if (!name) { toast("Please enter a name"); return; }
+  if (!amount) { toast("Please enter an amount"); return; }
+  const tr = pType === "transfer";
+  if (tr && $("pAcc").value === $("pTo").value) { toast("Please choose two different accounts"); return; }
+  const next = $("pNext").value || today();
+  const r = pEdit || { id: uid() };
+  const dayChanged = !pEdit || pEdit.next !== next;
+  Object.assign(r, { name, type: pType, amount, accountId: $("pAcc").value, freq: $("pFreq").value, next,
+    end: $("pEnd").value || "", auto: $("pAuto").checked, active: $("pActive").checked });
+  if (dayChanged || !r.day) r.day = parseIso(next).getDate();
+  if (tr) { r.toAccountId = $("pTo").value; delete r.categoryId; } else { r.categoryId = pCat; delete r.toAccountId; }
+  if (!pEdit) data.recurring.push(r);
+  save(); $("sheet4").classList.remove("open");
+  processRecurring(); render(); toast("Saved");
+}
+
+// ================= Backup =================
+function exportData() {
+  const blob = new Blob([JSON.stringify({ app: "Haushaltsmanager", exportedAt: new Date().toISOString(), ...data }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `haushaltsmanager-backup-${today()}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function importData(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (!Array.isArray(d.transactions) || !Array.isArray(d.categories)) throw new Error();
+      if (!confirm(`Restore backup with ${d.transactions.length} transactions? Your current data will be replaced.`)) return;
+      data = normalize({ users: d.users, categories: d.categories, accounts: d.accounts, transactions: d.transactions, meters: d.meters, recurring: d.recurring });
+      save(); processRecurring(); render(); toast("Backup restored");
+    } catch (e) { toast("This file can't be read"); }
+  };
+  r.readAsText(file);
+}
+
+// ================= Events =================
+const onClick = (id, sel, fn) => ($(id).onclick = (e) => { const b = e.target.closest(sel); if (b) fn(b, e); });
+
+$("menuBtn").onclick = () => ($("side").classList.contains("open") ? closeSide() : openSide());
+$("backdrop").onclick = closeSide;
+document.querySelectorAll("#side [data-view]").forEach((b) => (b.onclick = () => setView(b.dataset.view)));
+$("userSel").onchange = (e) => { curUser = e.target.value; localStorage.setItem(USER_KEY, curUser); accFilter = "all"; render(); };
+onClick("tabs", "button", (b) => { sub = b.dataset.sub; render(); window.scrollTo(0, 0); });
+
+onClick("periods", "button", (b) => { period = b.dataset.p; yearsBack = 0; if (period === "month") { cur = new Date(); cur.setDate(1); } render(); });
+$("prevP").onclick = () => { if (period === "month") cur.setMonth(cur.getMonth() - 1); else yearsBack++; render(); };
+$("nextP").onclick = () => { if (period === "month") cur.setMonth(cur.getMonth() + 1); else yearsBack = Math.max(0, yearsBack - 1); render(); };
+$("cFrom").onchange = (e) => { if (e.target.value) { custom.from = e.target.value; render(); } };
+$("cTo").onchange = (e) => { if (e.target.value) { custom.to = e.target.value; render(); } };
+$("accFilter").onchange = (e) => { accFilter = e.target.value; render(); };
+onClick("chartSeg", "button", (b) => { chartType = b.dataset.k; document.querySelectorAll("#chartSeg button").forEach((x) => x.classList.toggle("on", x === b)); render(); });
+
+// transaction form
+$("fab").onclick = () => openForm(null);
+const openTx = (b) => openForm(data.transactions.find((t) => t.id === b.dataset.tx));
+onClick("txList", "[data-tx]", openTx);
+onClick("trList", "[data-tx]", openTx);
+onClick("typeSeg", "button", (b) => { fType = b.dataset.k; drawFormType(); });
+onClick("fCats", "button", (b) => { fCat = b.dataset.cat; drawFormType(); });
+$("cancelBtn").onclick = closeForm;
+$("sheet").onclick = (e) => { if (e.target === $("sheet")) closeForm(); };
+$("saveBtn").onclick = saveForm;
+$("delBtn").onclick = () => {
+  if (!confirm("Delete this transaction?")) return;
+  data.transactions = data.transactions.filter((t) => t.id !== editId);
+  save(); closeForm(); render(); toast("Deleted");
+};
+
+// accounts
+$("transferBtn").onclick = () => openForm(null, "transfer");
+$("addAccBtn").onclick = () => openEdit("acc", null);
+onClick("accList", "[data-acc]", (b) => openEdit("acc", data.accounts.find((a) => a.id === b.dataset.acc)));
+onClick("s2Icons", "button", (b) => { s2.icon = b.dataset.icon; drawIcons("s2Icons", ICONS, s2.icon); });
+$("s2Cancel").onclick = closeEdit;
+$("sheet2").onclick = (e) => { if (e.target === $("sheet2")) closeEdit(); };
+$("s2Save").onclick = saveEdit;
+$("s2Del").onclick = deleteEdit;
+
+// energy
+$("addMeterBtn").onclick = () => openMeter(null);
+onClick("meterList", "[data-meter]", (b) => openMeter(data.meters.find((m) => m.id === b.dataset.meter)));
+onClick("mIcons", "button", (b) => { mEdit.icon = b.dataset.icon; drawIcons("mIcons", METER_ICONS, mEdit.icon); });
+$("rAdd").onclick = () => {
+  const v = parseNumber($("rValue").value);
+  if (v === null || v < 0) { toast("Please enter the meter reading"); return; }
+  mEdit.readings.push({ id: uid(), date: $("rDate").value || today(), value: v });
+  $("rValue").value = ""; drawReadings();
+  toast("Reading added – tap Save to keep it");
+};
+onClick("mReadings", "[data-delr]", (b) => { mEdit.readings = mEdit.readings.filter((x) => x.id !== b.dataset.delr); drawReadings(); });
+$("mUnit").oninput = drawReadings;
+$("mCancelBtn").onclick = () => $("sheet3").classList.remove("open");
+$("sheet3").onclick = (e) => { if (e.target === $("sheet3")) $("sheet3").classList.remove("open"); };
+$("mSave").onclick = saveMeter;
+$("mDel").onclick = () => {
+  if (!confirm(`Delete “${mEdit.name}” with all its readings?`)) return;
+  data.meters = data.meters.filter((m) => m.id !== mEdit.id);
+  save(); $("sheet3").classList.remove("open"); render(); toast("Deleted");
+};
+
+// recurring
+$("addRecBtn").onclick = () => openRec(null);
+onClick("recList", "[data-rec]", (b, e) => {
+  const r = data.recurring.find((x) => x.id === b.dataset.rec);
+  if (e.target.closest("[data-book]")) { bookRecurring(r); save(); render(); toast(`Booked “${r.name}”`); return; }
+  openRec(r);
+});
+onClick("pTypeSeg", "button", (b) => { pType = b.dataset.k; drawRecType(); });
+onClick("pCats", "button", (b) => { pCat = b.dataset.cat; drawRecType(); });
+$("pCancel").onclick = () => $("sheet4").classList.remove("open");
+$("sheet4").onclick = (e) => { if (e.target === $("sheet4")) $("sheet4").classList.remove("open"); };
+$("pSave").onclick = saveRec;
+$("pDel").onclick = () => {
+  if (!confirm(`Delete “${pEdit.name}”? Transactions already booked stay.`)) return;
+  data.recurring = data.recurring.filter((r) => r.id !== pEdit.id);
+  save(); $("sheet4").classList.remove("open"); render(); toast("Deleted");
+};
+
+// settings
+["u1", "u2"].forEach((id) => ($(id + "Name").onchange = (e) => {
+  const u = data.users.find((x) => x.id === id);
+  u.name = e.target.value.trim() || (id === "u1" ? "User 1" : "User 2");
+  save(); render(); toast("Saved");
+}));
+$("view-settings").addEventListener("click", (e) => {
+  const ed = e.target.closest("[data-editcat]");
+  if (ed) { openEdit("cat", data.categories.find((c) => c.id === ed.dataset.editcat)); return; }
+  const add = e.target.closest("[data-add]");
+  if (add) openEdit("cat", null, add.dataset.add);
+});
+$("exportBtn").onclick = exportData;
+$("importBtn").onclick = () => $("importFile").click();
+$("importFile").onchange = (e) => { if (e.target.files[0]) importData(e.target.files[0]); e.target.value = ""; };
+
+processRecurring();
+render();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
