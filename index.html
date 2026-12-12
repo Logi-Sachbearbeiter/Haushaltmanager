@@ -114,10 +114,10 @@
   input.amount { font-size: 26px; font-weight: 600; text-align: right; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .cats button { border: 2px solid transparent; background: var(--bg); border-radius: 12px; padding: 8px 2px;
+  .cats button { border: 3px solid transparent; background: var(--bg); border-radius: 12px; padding: 8px 2px; box-shadow: 0 0 0 0 transparent;
     font-size: 12px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cats button span { display: block; font-size: 22px; margin-bottom: 2px; }
-  .cats button.on { border-color: var(--brand); background: var(--brand-soft); }
+  .cats button.on { border-color: var(--card); box-shadow: 0 0 0 3px var(--text); font-weight: 700; }
   .row { display: flex; gap: 10px; margin-top: 18px; }
   .btn { flex: 1; padding: 14px; border-radius: 12px; border: 0; font-size: 16px; font-weight: 600; }
   .btn.small { flex: none; padding: 8px 14px; font-size: 14px; }
@@ -167,6 +167,23 @@
   .info-cat b { display: block; font-size: 15px; }
   .info-cat span.d { color: var(--muted); font-size: 14px; }
   textarea { resize: vertical; min-height: 64px; }
+  .navrow { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; padding: 14px 0; text-align: left; }
+  .navrow:first-of-type { border-top: 0; }
+  .navrow .i { font-size: 20px; width: 28px; text-align: center; }
+  .navrow .name { flex: 1; }
+  .navrow .name small { display: block; color: var(--muted); font-size: 13px; }
+  .navrow .chev { color: var(--muted); font-size: 20px; }
+  .backbtn { border: 0; background: none; color: var(--brand); font-size: 15px; font-weight: 600; padding: 4px 0 12px; }
+  .btn.reset { background: #dc2626; color: #fff; }
+  .colorrow { display: flex; align-items: center; gap: 10px; }
+  .colorrow input[type=color] { width: 56px; height: 44px; padding: 2px; flex: none; }
+  .colors { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; margin-top: 8px; }
+  .colors button { aspect-ratio: 1; border-radius: 50%; border: 3px solid transparent; padding: 0; }
+  .colors button.on { border-color: var(--text); }
+  .order { display: flex; gap: 6px; }
+  .order button { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 8px; width: 34px; height: 32px; font-size: 15px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; background: var(--brand-soft); color: var(--text); border: 0; border-radius: 99px; padding: 8px 14px; font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+  .legend li { cursor: pointer; }
   /* Statistics */
   .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
   .kpi { background: var(--card); border-radius: var(--radius); padding: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
@@ -262,6 +279,7 @@
       </div>
     </div>
     <div id="sub-list" hidden>
+      <button class="chip" id="catChip" hidden></button>
       <div id="txList"></div>
     </div>
   </section>
@@ -339,28 +357,61 @@
 
   <!-- 6 Settings -->
   <section id="view-settings" hidden>
-    <div class="card">
-      <h2>Users</h2>
-      <label for="u1Name">User 1</label><input id="u1Name" autocomplete="off">
-      <label for="u2Name">User 2</label><input id="u2Name" autocomplete="off">
-      <p class="hint">“Family” always shows the sum of both users.</p>
+    <!-- main settings page -->
+    <div id="set-main">
+      <div class="card">
+        <h2>Users</h2>
+        <label for="u1Name">User 1</label><input id="u1Name" autocomplete="off">
+        <label for="u2Name">User 2</label><input id="u2Name" autocomplete="off">
+        <p class="hint">“Family” always shows the sum of both users.</p>
+      </div>
+      <div class="card">
+        <h2>Categories</h2>
+        <button class="navrow" data-page="catsOut"><span class="i">🧾</span><span class="name">Expense categories<small id="cntOut"></small></span><span class="chev">›</span></button>
+        <button class="navrow" data-page="catsIn"><span class="i">💶</span><span class="name">Income categories<small id="cntIn"></small></span><span class="chev">›</span></button>
+        <button class="navrow" data-page="groups"><span class="i">🎨</span><span class="name">Groups and colours<small id="cntGroups"></small></span><span class="chev">›</span></button>
+        <button class="navrow" id="infoBtn"><span class="i">ⓘ</span><span class="name">What goes where<small>Overview of all expense categories with descriptions</small></span><span class="chev">›</span></button>
+      </div>
+      <div class="card">
+        <h2>Backup</h2>
+        <p class="hint">Your data is stored only on this phone. Save a backup now and then, e.g. to Google Drive, so nothing gets lost.</p>
+        <div class="row"><button class="btn primary" id="exportBtn">Save backup</button></div>
+        <div class="row"><button class="btn ghost" id="importBtn">Restore backup</button></div>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+      <div class="card">
+        <h2>Reset</h2>
+        <p class="hint">Deletes all transactions, accounts, meters, recurring payments and your own categories on this phone and starts the app from zero. Save a backup first if you want to keep anything.</p>
+        <div class="row"><button class="btn reset" id="resetBtn">Reset app</button></div>
+      </div>
     </div>
-    <div class="card">
-      <div class="h2row"><h2>Expense categories</h2><button class="infobtn" id="infoBtn" aria-label="What belongs in which category">i</button></div>
-      <div id="catsOut"></div>
-      <button class="linkbtn" data-add="out">+ Expense category</button>
+    <!-- expense categories -->
+    <div id="set-catsOut" hidden>
+      <button class="backbtn" data-page="main">‹ Settings</button>
+      <div class="card">
+        <div class="h2row"><h2>Expense categories</h2><button class="infobtn" data-info="1" aria-label="What belongs in which category">i</button></div>
+        <div id="catsOut"></div>
+        <button class="linkbtn" data-add="out">+ Expense category</button>
+      </div>
     </div>
-    <div class="card">
-      <h2>Income categories</h2>
-      <div id="catsIn"></div>
-      <button class="linkbtn" data-add="in">+ Income category</button>
+    <!-- income categories -->
+    <div id="set-catsIn" hidden>
+      <button class="backbtn" data-page="main">‹ Settings</button>
+      <div class="card">
+        <h2>Income categories</h2>
+        <div id="catsIn"></div>
+        <button class="linkbtn" data-add="in">+ Income category</button>
+      </div>
     </div>
-    <div class="card">
-      <h2>Backup</h2>
-      <p class="hint">Your data is stored only on this phone. Save a backup now and then, e.g. to Google Drive, so nothing gets lost.</p>
-      <div class="row"><button class="btn primary" id="exportBtn">Save backup</button></div>
-      <div class="row"><button class="btn ghost" id="importBtn">Restore backup</button></div>
-      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    <!-- groups -->
+    <div id="set-groups" hidden>
+      <button class="backbtn" data-page="main">‹ Settings</button>
+      <div class="card">
+        <h2>Groups (Überkategorien)</h2>
+        <div id="groupList2"></div>
+        <button class="linkbtn" id="addGroupBtn">+ New group</button>
+      </div>
+      <p class="hint" style="padding:0 4px">Use the arrows to change the order. The order is used in the category lists, the info overview and the statistics. Tap a group to rename it or change its colour.</p>
     </div>
   </section>
 </main>
@@ -406,6 +457,11 @@
     <input id="s2Name" autocomplete="off">
     <label>Icon</label>
     <div class="icons" id="s2Icons"></div>
+    <div id="s2ColorWrap">
+      <label for="s2Color">Colour</label>
+      <div class="colorrow"><input type="color" id="s2Color"><span class="hint">Tap to pick any colour, or choose one below</span></div>
+      <div class="colors" id="s2Colors"></div>
+    </div>
     <div id="s2CatWrap">
       <div id="s2GroupWrap">
         <label for="s2Group">Group</label>
@@ -504,6 +560,23 @@
       <button class="btn primary" id="pSave">Save</button>
     </div>
     <div class="row" id="pDelRow"><button class="btn danger" id="pDel">Delete recurring payment</button></div>
+  </div>
+</div>
+
+<!-- Group form -->
+<div class="sheet" id="sheet6">
+  <div class="box">
+    <h3 id="gTitle"></h3>
+    <label for="gName">Name</label>
+    <input id="gName" autocomplete="off">
+    <label for="gColor">Colour</label>
+    <div class="colorrow"><input type="color" id="gColor"><span class="hint">Tap to pick any colour, or choose one below</span></div>
+    <div class="colors" id="gColors"></div>
+    <div class="row">
+      <button class="btn ghost" id="gCancel">Cancel</button>
+      <button class="btn primary" id="gSave">Save</button>
+    </div>
+    <div class="row" id="gDelRow"><button class="btn danger" id="gDel">Delete group</button></div>
   </div>
 </div>
 
@@ -702,7 +775,7 @@ let period = "month";               // "month" | "ytd" | "12m" | "custom"
 let cur = new Date(); cur.setDate(1); // selected month
 let yearsBack = 0;                  // steps back for "ytd" and "12m"
 let custom = { from: iso(new Date(new Date().getFullYear(), new Date().getMonth(), 1)), to: today() };
-let view = "overview", sub = "summary", chartType = "out", accFilter = "all";
+let view = "overview", sub = "summary", chartType = "out", accFilter = "all", catFilter = null, setPage = "main";
 
 function range() {
   const now = new Date();
@@ -809,7 +882,14 @@ function renderOverview() {
   $("tBal").textContent = money(sumIn - sumOut);
   $("tBal").className = sumIn - sumOut < 0 ? "out" : "in";
   renderChart(tx);
-  $("txList").innerHTML = all.length ? txRows(all, true) : `<div class="empty">No transactions in this period.</div>`;
+  if (catFilter && !data.categories.some((c) => c.id === catFilter)) catFilter = null;
+  const shown = catFilter ? all.filter((t) => t.categoryId === catFilter) : all;
+  $("catChip").hidden = !catFilter;
+  if (catFilter) {
+    const c = cat(catFilter), sumC = shown.reduce((a, t) => a + t.amount, 0);
+    $("catChip").innerHTML = `${esc(c.icon)} ${esc(c.name)} · ${money(sumC)} <span aria-label="Show all">✕</span>`;
+  }
+  $("txList").innerHTML = shown.length ? txRows(shown, true) : `<div class="empty">No transactions in this period.</div>`;
 }
 
 function renderChart(tx) {
@@ -831,13 +911,13 @@ function renderChart(tx) {
   });
   const legend = rows.map(([id, v]) => {
     const c = cat(id);
-    return `<li><span class="dot" style="background:${catColor(id)}"></span><span class="name">${esc(c.icon)} ${esc(c.name)}</span>
-      <span class="pct">${Math.round((v / total) * 100)}%</span><span class="amt">${money(v)}</span></li>`;
+    return `<li data-catf="${id}" title="Show transactions"><span class="dot" style="background:${catColor(id)}"></span><span class="name">${esc(c.icon)} ${esc(c.name)}</span>
+      <span class="pct">${Math.round((v / total) * 100)}%</span><span class="amt">${money(v)}</span><span class="chev" style="color:var(--muted)">›</span></li>`;
   }).join("");
   $("chartArea").innerHTML = `<div class="chart-wrap"><svg class="pie" viewBox="0 0 220 220" role="img" aria-label="Pie chart">${arcs}
     <text x="110" y="104" text-anchor="middle" font-size="12" fill="currentColor" opacity=".6">Total</text>
     <text x="110" y="124" text-anchor="middle" font-size="16" font-weight="600" fill="currentColor">${money(total)}</text></svg></div>
-    <ul class="legend">${legend}</ul>`;
+    <ul class="legend">${legend}</ul><p class="hint" style="margin:8px 0 0">Tap a category to see its transactions.</p>`;
 }
 
 function txRow(t, withDate) {
@@ -1132,25 +1212,52 @@ function renderTopCats(out, sumOut) {
 function renderSettings() {
   if (document.activeElement !== $("u1Name")) $("u1Name").value = userName("u1");
   if (document.activeElement !== $("u2Name")) $("u2Name").value = userName("u2");
-  const row = (c) => `<button class="setting" data-editcat="${c.id}"><span class="catdot" style="background:${catColor(c.id)}33">${esc(c.icon)}</span><span class="name">${esc(c.name)}</span>
+  ["main", "catsOut", "catsIn", "groups"].forEach((k) => ($("set-" + k).hidden = k !== setPage));
+  const outCount = data.categories.filter((c) => c.type === "out" && !c.noStats).length;
+  $("cntOut").textContent = `${outCount} categories`;
+  $("cntIn").textContent = `${data.categories.filter((c) => c.type === "in" && !c.noStats).length} categories`;
+  $("cntGroups").textContent = `${data.groups.length} groups`;
+  $("groupList2").innerHTML = data.groups.map((g, i) => {
+    const n = data.categories.filter((c) => c.type === "out" && c.group === g.name).length;
+    return `<div class="setting"><span class="catdot" style="background:${g.color}"></span>
+      <span class="name" data-editgroup="${i}" style="cursor:pointer">${esc(g.name)}<small style="display:block;color:var(--muted);font-size:13px">${n} categor${n === 1 ? "y" : "ies"} · tap to edit</small></span>
+      <span class="order"><button data-up="${i}" aria-label="Move up" ${i === 0 ? "disabled" : ""}>↑</button><button data-down="${i}" aria-label="Move down" ${i === data.groups.length - 1 ? "disabled" : ""}>↓</button></span></div>`;
+  }).join("");
+  const row = (c) => `<button class="setting" data-editcat="${c.id}"><span class="catdot" style="background:${catColor(c.id)};color:${textOn(catColor(c.id))}">${esc(c.icon)}</span><span class="name">${esc(c.name)}</span>
     <span class="edit">Edit ›</span></button>`;
-  const outs = data.categories.filter((c) => c.type === "out");
+  const outs = data.categories.filter((c) => c.type === "out" && !c.noStats);
   const groups = [...new Set(outs.map((c) => c.group || ""))].sort((a, b) => groupOrder(a) - groupOrder(b));
   $("catsOut").innerHTML = groups.map((g) => `<div class="grouphead"><span class="swatch" style="background:${groupOf(g).color}"></span>${esc(g || "Without group")}</div>` +
     outs.filter((c) => (c.group || "") === g).map(row).join("")).join("");
-  $("catsIn").innerHTML = data.categories.filter((c) => c.type === "in").map(row).join("");
+  $("catsIn").innerHTML = data.categories.filter((c) => c.type === "in" && !c.noStats).map(row).join("");
 }
 
-function setView(v) { view = v; closeSide(); render(); window.scrollTo(0, 0); }
+function setView(v) { view = v; if (v === "settings") setPage = "main"; closeSide(); render(); window.scrollTo(0, 0); }
 function openSide() { $("side").classList.add("open"); $("backdrop").classList.add("show"); }
 function closeSide() { $("side").classList.remove("open"); $("backdrop").classList.remove("show"); }
 
 // ================= Shared pickers =================
+// Dark text on light colours, white text on dark ones.
+function textOn(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return "#fff";
+  const n = parseInt(m[1], 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? "#1c2523" : "#fff";
+}
+const sortedCats = (type) => data.categories.filter((c) => c.type === type && !c.noStats)
+  .map((c, i) => [c, i]).sort((a, b) => (type === "out" ? groupOrder(a[0].group) - groupOrder(b[0].group) : 0) || a[1] - b[1]).map(([c]) => c);
 function drawCats(boxId, type, selected) {
-  const list = data.categories.filter((c) => c.type === type);
+  const list = sortedCats(type);
+  const curC = data.categories.find((c) => c.id === selected && c.type === type);
+  if (curC && !list.includes(curC)) list.push(curC); // e.g. a balance adjustment being edited
   if (!list.some((c) => c.id === selected)) selected = list[0] && list[0].id;
-  $(boxId).innerHTML = list.map((c) => `<button data-cat="${c.id}" class="${c.id === selected ? "on" : ""}"><span>${esc(c.icon)}</span>${esc(c.name)}</button>`).join("");
+  $(boxId).innerHTML = list.map((c) => { const col = catColor(c.id);
+    return `<button data-cat="${c.id}" class="${c.id === selected ? "on" : ""}" style="background:${col};color:${textOn(col)}"><span>${esc(c.icon)}</span>${esc(c.name)}</button>`; }).join("");
   return selected;
+}
+const SWATCHES = ["#262626","#5f6368","#c9c9c9","#4e8a35","#8ed46a","#14a89a","#4fded3","#2235d6","#2f72cf","#6fb2e0",
+  "#ece050","#efb20f","#e8721c","#7c57cf","#ad97f5","#e84545","#f6747a","#f03eb4","#8b5a2b","#0f766e"];
+function drawSwatches(boxId, current) {
+  $(boxId).innerHTML = SWATCHES.map((c) => `<button data-col="${c}" class="${c.toLowerCase() === (current || "").toLowerCase() ? "on" : ""}" style="background:${c}" aria-label="${c}"></button>`).join("");
 }
 function drawIcons(boxId, icons, current) {
   const list = icons.includes(current) ? icons : [current, ...icons.slice(0, -1)];
@@ -1226,6 +1333,9 @@ function openEdit(kind, item, type) {
   $("s2Counted").checked = !(item && item.excluded);
   $("s2DelRow").hidden = !item;
   drawIcons("s2Icons", ICONS, s2.icon);
+  $("s2ColorWrap").hidden = kind !== "cat";
+  s2.color = item && item.color ? item.color : (kind === "cat" ? (s2.type === "out" ? "#5f6368" : "#2f72cf") : null);
+  if (kind === "cat") { $("s2Color").value = s2.color; drawSwatches("s2Colors", s2.color); }
   $("sheet2").classList.add("open");
 }
 function closeEdit() { $("sheet2").classList.remove("open"); s2 = null; }
@@ -1244,6 +1354,7 @@ function saveEdit() {
       extra.group = $("s2Group").value.trim() || "Sonstige";
       if (!data.groups.some((g) => g.name === extra.group)) data.groups.push({ name: extra.group, color: COLORS[data.groups.length % COLORS.length] });
     }
+    extra.color = s2.color;
     if (s2.item) Object.assign(s2.item, { name, icon: s2.icon }, extra);
     else data.categories.push({ id: uid(), type: s2.type, name, icon: s2.icon, ...extra });
   }
@@ -1393,7 +1504,9 @@ $("sheet5").onclick = (e) => { if (e.target === $("sheet5")) $("sheet5").classLi
 $("backdrop").onclick = closeSide;
 document.querySelectorAll("#side [data-view]").forEach((b) => (b.onclick = () => setView(b.dataset.view)));
 $("userSel").onchange = (e) => { curUser = e.target.value; localStorage.setItem(USER_KEY, curUser); accFilter = "all"; render(); };
-onClick("tabs", "button", (b) => { sub = b.dataset.sub; render(); window.scrollTo(0, 0); });
+onClick("tabs", "button", (b) => { sub = b.dataset.sub; if (sub === "summary") catFilter = null; render(); window.scrollTo(0, 0); });
+onClick("chartArea", "[data-catf]", (b) => { catFilter = b.dataset.catf; sub = "list"; render(); window.scrollTo(0, 0); });
+$("catChip").onclick = () => { catFilter = null; render(); };
 
 onClick("periods", "button", (b) => { period = b.dataset.p; yearsBack = 0; if (period === "month") { cur = new Date(); cur.setDate(1); } render(); });
 $("prevP").onclick = () => { if (period === "month") cur.setMonth(cur.getMonth() - 1); else yearsBack++; render(); };
@@ -1475,7 +1588,62 @@ $("pDel").onclick = () => {
   u.name = e.target.value.trim() || (id === "u1" ? "User 1" : "User 2");
   save(); render(); toast("Saved");
 }));
+// --- settings sub pages, groups, reset ---
+let gEdit = null; // index or -1 for new
+function openGroup(i) {
+  gEdit = i;
+  const g = i >= 0 ? data.groups[i] : { name: "", color: SWATCHES[data.groups.length % SWATCHES.length] };
+  $("gTitle").textContent = i >= 0 ? "Edit group" : "New group";
+  $("gName").value = g.name; $("gColor").value = g.color; drawSwatches("gColors", g.color);
+  $("gDelRow").hidden = i < 0;
+  $("sheet6").classList.add("open");
+}
+$("gColor").oninput = (e) => drawSwatches("gColors", e.target.value);
+onClick("gColors", "[data-col]", (b) => { $("gColor").value = b.dataset.col; drawSwatches("gColors", b.dataset.col); });
+$("gCancel").onclick = () => $("sheet6").classList.remove("open");
+$("sheet6").onclick = (e) => { if (e.target === $("sheet6")) $("sheet6").classList.remove("open"); };
+$("gSave").onclick = () => {
+  const name = $("gName").value.trim();
+  if (!name) { toast("Please enter a name"); return; }
+  if (data.groups.some((g, i) => g.name === name && i !== gEdit)) { toast("A group with this name already exists"); return; }
+  if (gEdit >= 0) {
+    const old = data.groups[gEdit].name;
+    data.categories.forEach((c) => { if (c.group === old) c.group = name; });
+    Object.assign(data.groups[gEdit], { name, color: $("gColor").value });
+  } else data.groups.push({ name, color: $("gColor").value });
+  save(); $("sheet6").classList.remove("open"); render(); toast("Saved");
+};
+$("gDel").onclick = () => {
+  const g = data.groups[gEdit];
+  const n = data.categories.filter((c) => c.type === "out" && c.group === g.name).length;
+  if (n) { toast(`Move the ${n} categor${n === 1 ? "y" : "ies"} of this group to another group first`); return; }
+  if (!confirm(`Delete group “${g.name}”?`)) return;
+  data.groups.splice(gEdit, 1);
+  save(); $("sheet6").classList.remove("open"); render(); toast("Deleted");
+};
+$("addGroupBtn").onclick = () => openGroup(-1);
+$("s2Color").oninput = (e) => { s2.color = e.target.value; drawSwatches("s2Colors", s2.color); };
+onClick("s2Colors", "[data-col]", (b) => { s2.color = b.dataset.col; $("s2Color").value = s2.color; drawSwatches("s2Colors", s2.color); });
+$("resetBtn").onclick = () => {
+  if (!confirm("Reset the app? All data on this phone will be deleted.")) return;
+  if (!confirm("Are you really sure? This cannot be undone.")) return;
+  localStorage.removeItem(KEY); localStorage.removeItem(USER_KEY);
+  data = load(); curUser = "u1"; accFilter = "all"; catFilter = null; setPage = "main";
+  save(); render(); toast("The app was reset");
+};
 $("view-settings").addEventListener("click", (e) => {
+  const pg = e.target.closest("[data-page]");
+  if (pg) { setPage = pg.dataset.page; render(); window.scrollTo(0, 0); return; }
+  if (e.target.closest("[data-info]")) { $("infoBtn").onclick(); return; }
+  const eg = e.target.closest("[data-editgroup]");
+  if (eg) { openGroup(+eg.dataset.editgroup); return; }
+  const up = e.target.closest("[data-up]"), down = e.target.closest("[data-down]");
+  if (up || down) {
+    const i = +(up ? up.dataset.up : down.dataset.down), j = up ? i - 1 : i + 1;
+    if (j < 0 || j >= data.groups.length) return;
+    [data.groups[i], data.groups[j]] = [data.groups[j], data.groups[i]];
+    save(); render(); return;
+  }
   const ed = e.target.closest("[data-editcat]");
   if (ed) { openEdit("cat", data.categories.find((c) => c.id === ed.dataset.editcat)); return; }
   const add = e.target.closest("[data-add]");
