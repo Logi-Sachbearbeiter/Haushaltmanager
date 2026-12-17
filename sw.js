@@ -1,5 +1,5 @@
 // Caches the app on the phone so it also starts offline.
-const CACHE = "haushaltsmanager-v7";
+const CACHE = "haushaltsmanager-v8";
 const FILES = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -17,6 +17,8 @@ self.addEventListener("activate", (e) => {
 // Try the network first (for updates), otherwise use the cached copy.
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
+  // Only the app's own files are cached; Google sign-in and Drive requests go straight to the network.
+  if (new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
     fetch(e.request)
       .then((res) => {

@@ -184,6 +184,11 @@
   .order button { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 8px; width: 34px; height: 32px; font-size: 15px; }
   .chip { display: inline-flex; align-items: center; gap: 8px; background: var(--brand-soft); color: var(--text); border: 0; border-radius: 99px; padding: 8px 14px; font-size: 14px; font-weight: 600; margin-bottom: 10px; }
   .legend li { cursor: pointer; }
+  .syncbtn { font-size: 22px; padding: 2px 4px; }
+  .syncbtn.warn { color: #fde68a; }
+  .syncbtn.spin { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  details summary { margin: 4px 0; }
   /* Statistics */
   .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
   .kpi { background: var(--card); border-radius: var(--radius); padding: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
@@ -240,6 +245,7 @@
   <div class="topbar">
     <button class="menubtn" id="menuBtn" aria-label="Menu">☰</button>
     <h1 id="viewTitle">Overview</h1>
+    <button class="menubtn syncbtn" id="syncBtn" aria-label="Sync now" hidden>⟳</button>
     <select id="userSel" aria-label="User"></select>
   </div>
   <div id="periodBox">
@@ -372,6 +378,24 @@
         <button class="navrow" data-page="groups"><span class="i">🎨</span><span class="name">Groups and colours<small id="cntGroups"></small></span><span class="chev">›</span></button>
         <button class="navrow" id="infoBtn"><span class="i">ⓘ</span><span class="name">What goes where<small>Overview of all expense categories with descriptions</small></span><span class="chev">›</span></button>
       </div>
+      <div class="card" id="syncCard">
+        <h2>Sync via Google Drive</h2>
+        <div id="syncOff">
+          <p class="hint">Both phones use one shared file in Google Drive. Your data on this phone is kept and merged with it.</p>
+          <details id="syAdv"><summary class="hint" style="cursor:pointer">Google settings (only needed once)</summary>
+            <label for="syClient">OAuth Client ID</label><input id="syClient" placeholder="….apps.googleusercontent.com" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <label for="syApiKey">API key</label><input id="syApiKey" placeholder="AIza…" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <label for="syAppId">Project number</label><input id="syAppId" inputmode="numeric" placeholder="123456789012" autocomplete="off">
+          </details>
+          <div class="row"><button class="btn primary" id="syCreate">Create new sync file</button></div>
+          <div class="row"><button class="btn ghost" id="syPick">Use an existing sync file</button></div>
+          <p class="hint" style="margin-top:10px">First phone: “Create new sync file”, then share the file in Google Drive with the other person. Second phone: “Use an existing sync file” and pick it.</p>
+        </div>
+        <div id="syncOn" hidden>
+          <p class="hint" id="syInfo"></p>
+          <div class="row"><button class="btn primary" id="sySync">Sync now</button><button class="btn ghost" id="syLogout">Disconnect</button></div>
+        </div>
+      </div>
       <div class="card">
         <h2>Backup</h2>
         <p class="hint">Your data is stored only on this phone. Save a backup now and then, e.g. to Google Drive, so nothing gets lost.</p>
@@ -381,7 +405,7 @@
       </div>
       <div class="card">
         <h2>Reset</h2>
-        <p class="hint">Deletes all transactions, accounts, meters, recurring payments and your own categories on this phone and starts the app from zero. Save a backup first if you want to keep anything.</p>
+        <p class="hint">Deletes all transactions, accounts, meters, recurring payments and your own categories on this phone and starts the app from zero. Save a backup first if you want to keep anything. Sync is disconnected first, so the shared data in the cloud is not touched.</p>
         <div class="row"><button class="btn reset" id="resetBtn">Reset app</button></div>
       </div>
     </div>
@@ -733,10 +757,36 @@ function normalize(d) {
   });
   const first = d.accounts[0].id;
   d.transactions.forEach((t) => { if (!d.accounts.some((a) => a.id === t.accountId)) t.accountId = first; });
+  if (!d.sync || typeof d.sync !== "object") d.sync = { stamps: {}, deleted: {} };
+  d.sync.stamps = d.sync.stamps || {}; d.sync.deleted = d.sync.deleted || {};
   d.version = 4;
   return d;
 }
-function save() { localStorage.setItem(KEY, JSON.stringify(data)); }
+// ================= Change tracking (for sync) =================
+// Every record gets a time stamp when it changes and a "deleted" mark when it is removed, so two phones can be merged record by record.
+const SYNC_COLLS = ["users", "categories", "accounts", "transactions", "meters", "recurring"];
+let lastSnap = null;
+function snap(d) {
+  const m = new Map();
+  SYNC_COLLS.forEach((c) => (d[c] || []).forEach((r) => m.set(c + ":" + r.id, JSON.stringify(r))));
+  m.set("groups:*", JSON.stringify(d.groups || []));
+  return m;
+}
+function stampChanges() {
+  if (!lastSnap) return false;
+  if (!data.sync) data.sync = { stamps: {}, deleted: {} };
+  const now = Date.now(), cur = snap(data);
+  let changed = false;
+  cur.forEach((json, k) => { if (lastSnap.get(k) !== json) { data.sync.stamps[k] = now; delete data.sync.deleted[k]; changed = true; } });
+  lastSnap.forEach((_, k) => { if (!cur.has(k)) { data.sync.deleted[k] = now; delete data.sync.stamps[k]; changed = true; } });
+  lastSnap = cur;
+  return changed;
+}
+function save() {
+  const changed = stampChanges();
+  localStorage.setItem(KEY, JSON.stringify(data));
+  if (changed) scheduleSync();
+}
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
 // ================= Helpers =================
@@ -839,7 +889,9 @@ function nextDate(dateStr, freq, day) {
 const recEnded = (r) => r.end && r.next > r.end;
 const recDue = (r) => r.active && !recEnded(r) && r.next <= today();
 function bookRecurring(r) {
-  const t = { id: uid(), type: r.type, amount: r.amount, accountId: r.accountId, date: r.next, note: r.name, recurringId: r.id };
+  // Same id on every phone, so two phones booking the same payment end up with one transaction after syncing.
+  const t = { id: r.id + "_" + r.next, type: r.type, amount: r.amount, accountId: r.accountId, date: r.next, note: r.name, recurringId: r.id };
+  if (data.transactions.some((x) => x.id === t.id)) { r.next = nextDate(r.next, r.freq, r.day); return; }
   if (r.type === "transfer") t.toAccountId = r.toAccountId; else t.categoryId = r.categoryId;
   data.transactions.push(t);
   r.next = nextDate(r.next, r.freq, r.day);
@@ -1505,7 +1557,9 @@ function importData(file) {
       const d = JSON.parse(r.result);
       if (!Array.isArray(d.transactions) || !Array.isArray(d.categories)) throw new Error();
       if (!confirm(`Restore backup with ${d.transactions.length} transactions? Your current data will be replaced.`)) return;
-      data = normalize({ users: d.users, categories: d.categories, accounts: d.accounts, transactions: d.transactions, meters: d.meters, recurring: d.recurring });
+      const meta = data.sync;
+      data = normalize({ users: d.users, categories: d.categories, accounts: d.accounts, transactions: d.transactions, meters: d.meters, recurring: d.recurring, groups: d.groups });
+      data.sync = meta; // keep change history, so the restore is passed on to other phones as normal changes
       save(); processRecurring(); render(); toast("Backup restored");
     } catch (e) { toast("This file can't be read"); }
   };
@@ -1654,8 +1708,8 @@ onClick("s2Colors", "[data-col]", (b) => { s2.color = b.dataset.col; $("s2Color"
 $("resetBtn").onclick = () => {
   if (!confirm("Reset the app? All data on this phone will be deleted.")) return;
   if (!confirm("Are you really sure? This cannot be undone.")) return;
-  localStorage.removeItem(KEY); localStorage.removeItem(USER_KEY);
-  data = load(); curUser = "u1"; accFilter = "all"; catFilter = null; setPage = "main";
+  localStorage.removeItem(KEY); localStorage.removeItem(USER_KEY); localStorage.removeItem(SYNC_KEY);
+  data = load(); lastSnap = snap(data); curUser = "u1"; accFilter = "all"; catFilter = null; setPage = "main";
   save(); render(); toast("The app was reset");
 };
 $("view-settings").addEventListener("click", (e) => {
@@ -1679,6 +1733,174 @@ $("view-settings").addEventListener("click", (e) => {
 $("exportBtn").onclick = exportData;
 $("importBtn").onclick = () => $("importFile").click();
 $("importFile").onchange = (e) => { if (e.target.files[0]) importData(e.target.files[0]); e.target.value = ""; };
+
+// ================= Sync via Google Drive =================
+// Both phones read and write one JSON file in Google Drive. Records are merged one by one (newer change wins).
+const SYNC_KEY = "haushaltsmanager-sync";
+// Public Google identifiers of this app (not secret). Filled in once the Google project exists.
+const BUILTIN_GOOGLE = { client: "", apiKey: "", appId: "" };
+const SCOPE = "https://www.googleapis.com/auth/drive.file";
+let syncCfg = JSON.parse(localStorage.getItem(SYNC_KEY) || "null");
+let syncBusy = false, syncTimer = null, syncMsg = "", pendingChanges = false;
+const saveCfg = () => (syncCfg && syncCfg.fileId ? localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg)) : localStorage.removeItem(SYNC_KEY));
+const gset = () => ({
+  client: $("syClient").value.trim() || BUILTIN_GOOGLE.client,
+  apiKey: $("syApiKey").value.trim() || BUILTIN_GOOGLE.apiKey,
+  appId: $("syAppId").value.trim() || BUILTIN_GOOGLE.appId });
+function scheduleSync() { if (!syncCfg || !syncCfg.fileId) return; pendingChanges = true; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(false), 1500); }
+const loaded = {};
+function loadScript(src) {
+  return loaded[src] || (loaded[src] = new Promise((res, rej) => {
+    const el = document.createElement("script"); el.src = src; el.async = true;
+    el.onload = res; el.onerror = () => { delete loaded[src]; rej(new Error("Could not load Google sign-in (are you online?)")); };
+    document.head.appendChild(el);
+  }));
+}
+const tokenValid = () => syncCfg && syncCfg.token && Date.now() < syncCfg.tokenExp;
+// interactive = true only right after a tap, because Google may open a small sign-in window.
+async function getToken(interactive) {
+  if (tokenValid()) return syncCfg.token;
+  if (!interactive) throw new Error("NEED_TAP");
+  await loadScript("https://accounts.google.com/gsi/client");
+  return new Promise((res, rej) => {
+    const tc = google.accounts.oauth2.initTokenClient({
+      client_id: syncCfg.client, scope: SCOPE,
+      callback: (r) => {
+        if (r.error) return rej(new Error("Google sign-in: " + r.error));
+        syncCfg.token = r.access_token; syncCfg.tokenExp = Date.now() + (r.expires_in || 3600) * 1000 - 60000;
+        saveCfg();
+        res(r.access_token);
+      },
+      error_callback: (e) => rej(new Error(e && e.type === "popup_closed" ? "The Google window was closed" : "Google sign-in failed"))
+    });
+    tc.requestAccessToken({ prompt: syncCfg.signedInOnce ? "" : "consent" });
+  });
+}
+async function drive(method, url, body, contentType) {
+  const r = await fetch(url, { method, headers: { Authorization: "Bearer " + syncCfg.token, ...(contentType ? { "Content-Type": contentType } : {}) }, body });
+  if (r.status === 401) { syncCfg.token = null; saveCfg(); throw new Error("NEED_TAP"); }
+  if (r.status === 404) throw new Error("The sync file was not found in Google Drive. Was it deleted, or not shared with you?");
+  if (!r.ok) throw new Error("Google Drive error " + r.status);
+  return r;
+}
+const FILE_URL = (id) => `https://www.googleapis.com/drive/v3/files/${id}?alt=media`;
+const UPLOAD_URL = (id) => `https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`;
+const payloadOf = (d) => JSON.stringify(d);
+
+// Record-by-record merge: the newer change wins, deletions win over older changes.
+function mergeData(L, R) {
+  const ls = L.sync || { stamps: {}, deleted: {} }, rs = R.sync || { stamps: {}, deleted: {} };
+  const stamps = {}, deleted = { ...ls.deleted };
+  Object.entries(rs.deleted || {}).forEach(([k, v]) => { if (!(deleted[k] >= v)) deleted[k] = v; });
+  const out = { ...L };
+  SYNC_COLLS.forEach((c) => {
+    const lm = new Map((L[c] || []).map((r) => [r.id, r])), rm = new Map((R[c] || []).map((r) => [r.id, r]));
+    const ids = [...lm.keys(), ...[...rm.keys()].filter((id) => !lm.has(id))];
+    out[c] = [];
+    ids.forEach((id) => {
+      const k = c + ":" + id, a = ls.stamps[k] || 0, b = (rs.stamps || {})[k] || 0;
+      const rec = !lm.has(id) ? rm.get(id) : !rm.has(id) ? lm.get(id) : (b > a ? rm.get(id) : lm.get(id));
+      const st = Math.max(a, b);
+      if (deleted[k] && deleted[k] >= st) return;
+      if (st) stamps[k] = st;
+      out[c].push(rec);
+    });
+  });
+  const ga = ls.stamps["groups:*"] || 0, gb = (rs.stamps || {})["groups:*"] || 0;
+  out.groups = gb > ga ? R.groups : L.groups;
+  if (Math.max(ga, gb)) stamps["groups:*"] = Math.max(ga, gb);
+  out.sync = { stamps, deleted };
+  return normalize(out);
+}
+
+async function syncNow(manual) {
+  if (!syncCfg || !syncCfg.fileId || syncBusy) return;
+  if (!navigator.onLine) { syncMsg = pendingChanges ? "Offline – changes will be synced later." : "Offline"; renderSync(); return; }
+  syncBusy = true; syncMsg = "Syncing…"; renderSync();
+  try {
+    await getToken(manual);
+    const remoteText = await (await drive("GET", FILE_URL(syncCfg.fileId))).text();
+    const remote = normalize(remoteText.trim() ? JSON.parse(remoteText) : {});
+    stampChanges();
+    let merged;
+    if (!syncCfg.firstDone) {
+      const rCount = remote.transactions.length;
+      if (!data.transactions.length && rCount) merged = remote;
+      else if (rCount && !confirm(`The sync file already has ${rCount} transactions.\n\nOK = merge them with the data on this phone.\nCancel = replace the data on this phone with the sync file.`)) merged = remote;
+      else merged = mergeData(data, remote);
+    } else merged = mergeData(data, remote);
+    data = merged; lastSnap = snap(data);
+    localStorage.setItem(KEY, JSON.stringify(data));
+    if (payloadOf(merged) !== remoteText) await drive("PATCH", UPLOAD_URL(syncCfg.fileId), payloadOf(merged), "application/json");
+    Object.assign(syncCfg, { firstDone: true, last: Date.now(), signedInOnce: true });
+    saveCfg(); pendingChanges = false; syncMsg = "";
+    processRecurring(); render();
+    if (manual) toast("Synced");
+  } catch (e) {
+    syncMsg = e.message === "NEED_TAP" ? (pendingChanges ? "Changes waiting – tap ⟳ to sync." : "Tap ⟳ to sync.") : "Sync problem: " + e.message;
+    if (manual) toast(e.message === "NEED_TAP" ? "Please tap again" : syncMsg);
+  } finally { syncBusy = false; renderSync(); }
+}
+
+function renderSync() {
+  const on = !!(syncCfg && syncCfg.fileId);
+  $("syncOff").hidden = on; $("syncOn").hidden = !on; $("syncBtn").hidden = !on;
+  if (!on) { $("syAdv").open = !BUILTIN_GOOGLE.client; return; }
+  const last = syncCfg.last ? new Intl.DateTimeFormat(LOCALE, { dateStyle: "medium", timeStyle: "short" }).format(new Date(syncCfg.last)) : "not yet";
+  $("syInfo").innerHTML = `Sync file: <b>${esc(syncCfg.fileName || "Haushaltsmanager-Sync.json")}</b><br>Last sync: ${last}${syncMsg ? `<br><b>${esc(syncMsg)}</b>` : ""}`;
+  $("syncBtn").classList.toggle("warn", /waiting|Tap|problem/.test(syncMsg));
+  $("syncBtn").classList.toggle("spin", syncBusy);
+}
+function needSettings(g, picker) {
+  if (!g.client || (picker && (!g.apiKey || !g.appId))) {
+    $("syAdv").open = true;
+    toast(picker ? "Please fill in Client ID, API key and project number" : "Please fill in the Client ID");
+    return true;
+  }
+  return false;
+}
+$("syCreate").onclick = async () => {
+  const g = gset(); if (needSettings(g, false)) return;
+  syncCfg = { ...g };
+  try {
+    await getToken(true);
+    const boundary = "hm" + Date.now();
+    const meta = { name: "Haushaltsmanager-Sync.json", mimeType: "application/json" };
+    stampChanges();
+    const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${payloadOf(data)}\r\n--${boundary}--`;
+    const f = await (await drive("POST", "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name", body, "multipart/related; boundary=" + boundary)).json();
+    Object.assign(syncCfg, { fileId: f.id, fileName: f.name, firstDone: true, last: Date.now(), signedInOnce: true });
+    saveCfg(); renderSync(); toast("Sync file created in your Google Drive");
+  } catch (e) { syncCfg = null; saveCfg(); renderSync(); toast(e.message === "NEED_TAP" ? "Please try again" : e.message); }
+};
+$("syPick").onclick = async () => {
+  const g = gset(); if (needSettings(g, true)) return;
+  syncCfg = { ...g };
+  try {
+    const token = await getToken(true);
+    await loadScript("https://apis.google.com/js/api.js");
+    await new Promise((res) => gapi.load("picker", res));
+    const view = new google.picker.DocsView(google.picker.ViewId.DOCS).setIncludeFolders(false)
+      .setMode(google.picker.DocsViewMode.LIST).setQuery("Haushaltsmanager-Sync");
+    const picked = await new Promise((res) => {
+      new google.picker.PickerBuilder().addView(view).setOAuthToken(token).setDeveloperKey(g.apiKey).setAppId(g.appId)
+        .setTitle("Choose the Haushaltsmanager sync file")
+        .setCallback((d) => { if (d.action === google.picker.Action.PICKED) res(d.docs[0]); if (d.action === google.picker.Action.CANCEL) res(null); })
+        .build().setVisible(true);
+    });
+    if (!picked) { syncCfg = null; saveCfg(); renderSync(); return; }
+    Object.assign(syncCfg, { fileId: picked.id, fileName: picked.name, firstDone: false, signedInOnce: true });
+    saveCfg(); renderSync(); await syncNow(true);
+  } catch (e) { if (!(syncCfg && syncCfg.fileId)) { syncCfg = null; saveCfg(); } renderSync(); toast(e.message === "NEED_TAP" ? "Please try again" : e.message); }
+};
+$("sySync").onclick = () => syncNow(true);
+$("syncBtn").onclick = () => syncNow(true);
+$("syLogout").onclick = () => {
+  if (!confirm("Stop syncing on this phone? The data on this phone and the file in Google Drive both stay.")) return;
+  syncCfg = null; saveCfg(); renderSync(); toast("Sync stopped on this phone");
+};
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncNow(false); });
+window.addEventListener("online", () => syncNow(false));
 
 // ================= Phone back button =================
 // While the app is not on its start screen, one extra history entry is kept, so the back button
@@ -1708,8 +1930,11 @@ window.addEventListener("popstate", () => {
 });
 ["click", "change"].forEach((ev) => document.addEventListener(ev, () => setTimeout(syncHistory, 0)));
 
+lastSnap = snap(data);
+renderSync();
 processRecurring();
 render();
+syncNow(false);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
