@@ -638,15 +638,42 @@ const KNOWN = {
   "Spenden": ["Sonstige", "💸", "#f9aaa7", ""],
   "Versicherung Naya": ["Sonstige", "💆", "#f03eb4", ""]
 };
+// Built-in categories = the ones from Naya's old app (same ids as in the import file, so imports match them).
+// Group and description come from KNOWN above.
 const DEFAULT_CATEGORIES = [
-  ...Object.entries(KNOWN).map(([name, [group, icon, color, desc]], i) => ({ id: "c" + i, type: "out", name, icon, color, group, desc })),
-  { id: "gehalt", type: "in", name: "Gehaltsabrechnung", icon: "💼", color: "#2e72d2" },
-  { id: "geschenk", type: "in", name: "Geschenk", icon: "🎁", color: "#de4e8c" },
-  { id: "interessen", type: "in", name: "Interessen", icon: "🏦", color: "#7957d5" },
-  { id: "andere-in", type: "in", name: "Andere", icon: "❔", color: "#68b246" },
-  { id: "willhaben", type: "in", name: "Willhaben", icon: "💸", color: "#1bbfcc" },
-  { id: "kapital", type: "in", name: "Kapitalerträge", icon: "📈", color: "#ee8a0c" }
-];
+  {"id": "dc4977ac-cc4a-4dba-b5a4-21837a23314c", "type": "out", "name": "Miete", "icon": "🏠", "color": "#242424"},
+  {"id": "DefaultHome", "type": "out", "name": "Zuhause", "icon": "🏡", "color": "#616161"},
+  {"id": "ce099e27-03ae-45ee-81d1-04caf33006ef", "type": "out", "name": "Nebenkosten", "icon": "💡", "color": "#888888"},
+  {"id": "56b07bd4-7cc6-4bf9-8584-6e2a314443db", "type": "out", "name": "Technik", "icon": "📦", "color": "#c9c9c9"},
+  {"id": "26b0e68b-ed3b-4f42-9d50-8e29f74c7b4a", "type": "out", "name": "Auto Fixkosten", "icon": "🚗", "color": "#526749"},
+  {"id": "c9d3acab-4076-4040-af09-22645ab960a1", "type": "out", "name": "Auto Instandhaltung", "icon": "🔧", "color": "#9bb68e"},
+  {"id": "b97a1aa4-5290-4c23-84fd-31eeea85357c", "type": "out", "name": "Auto variable Kosten", "icon": "🧽", "color": "#8dd66b"},
+  {"id": "DefaultTransport", "type": "out", "name": "Verkehrsmittel", "icon": "🚌", "color": "#4e8e2f"},
+  {"id": "98df9f85-dc9c-4947-9191-8ad0d787f380", "type": "out", "name": "Bekleidung", "icon": "👕", "color": "#18bbc6"},
+  {"id": "DefaultHealth", "type": "out", "name": "Gesundheit", "icon": "❤️", "color": "#0d9383"},
+  {"id": "1b0a7c45-166c-47e8-90c2-e307888a070e", "type": "out", "name": "Drogerie", "icon": "🪥", "color": "#46e3d3"},
+  {"id": "6f52ff3f-775d-421c-8e3e-516700c0d27f", "type": "out", "name": "Beauty", "icon": "💇", "color": "#8cf0de"},
+  {"id": "b09daed0-949e-4f0e-80e4-db8dd74a7577", "type": "out", "name": "Streaming", "icon": "📺", "color": "#2234d2"},
+  {"id": "a766b85f-72fb-4c8a-abd3-b5383a4bb384", "type": "out", "name": "Handy/Internet", "icon": "📱", "color": "#2e78cf"},
+  {"id": "DefaultEducation", "type": "out", "name": "Bildung", "icon": "📚", "color": "#73b8e1"},
+  {"id": "DefaultCafe", "type": "out", "name": "Kantine", "icon": "☕", "color": "#f2e149"},
+  {"id": "DefaultProducts", "type": "out", "name": "Lebensmittel", "icon": "🛒", "color": "#f2b108"},
+  {"id": "DefaultLeisure", "type": "out", "name": "Restaurant", "icon": "🍔", "color": "#ea6f18"},
+  {"id": "DefaultSport", "type": "out", "name": "Sport", "icon": "🏋️", "color": "#7455ce"},
+  {"id": "329553e2-f041-4130-b5da-d4b59623a1b7", "type": "out", "name": "Ausgehen", "icon": "🍸", "color": "#9255ce"},
+  {"id": "54954942-1649-4edc-a2ad-78ea30ed7c74", "type": "out", "name": "Urlaub & Ausflüge", "icon": "✈️", "color": "#b095ff"},
+  {"id": "other_expense", "type": "out", "name": "Andere", "icon": "📦", "color": "#f63535"},
+  {"id": "409abaff-9685-41a8-a518-3b2aaede0236", "type": "out", "name": "Versicherungen", "icon": "🛡️", "color": "#f45454"},
+  {"id": "950db491-7ed1-4d71-8823-adc28b089f91", "type": "out", "name": "Geschenke", "icon": "🎁", "color": "#ff7981"},
+  {"id": "2d6c0319-f652-4691-832c-d12118107c9c", "type": "out", "name": "Spenden", "icon": "💸", "color": "#ffb3ac"},
+  {"id": "7d4be48e-8fa0-457a-b595-edff60604517", "type": "out", "name": "Versicherung Naya", "icon": "💆", "color": "#ff2aaa"},
+  {"id": "DefaultSalary", "type": "in", "name": "Gehaltsabrechnung", "icon": "💼", "color": "#2e78cf"},
+  {"id": "DefaultPresent", "type": "in", "name": "Geschenk", "icon": "🎁", "color": "#db4d87"},
+  {"id": "DefaultPercents", "type": "in", "name": "Interessen", "icon": "🏦", "color": "#7455ce"},
+  {"id": "other_income", "type": "in", "name": "Andere", "icon": "📦", "color": "#67af45"},
+  {"id": "76e15254-c382-435e-b07e-3c0cb8a6ffe7", "type": "in", "name": "Willhaben", "icon": "💸", "color": "#18bbc6"},
+  {"id": "e95845b5-faff-4f82-817b-16128e40a958", "type": "in", "name": "Kapitalerträge", "icon": "📈", "color": "#ec8207"}
+].map((c) => (c.type === "out" && KNOWN[c.name] ? { ...c, group: KNOWN[c.name][0], desc: KNOWN[c.name][3] } : c));
 function structuredCloneSafe(o) { return JSON.parse(JSON.stringify(o)); }
 
 const DEFAULT = {
@@ -1652,6 +1679,34 @@ $("view-settings").addEventListener("click", (e) => {
 $("exportBtn").onclick = exportData;
 $("importBtn").onclick = () => $("importFile").click();
 $("importFile").onchange = (e) => { if (e.target.files[0]) importData(e.target.files[0]); e.target.value = ""; };
+
+// ================= Phone back button =================
+// While the app is not on its start screen, one extra history entry is kept, so the back button
+// steps back inside the app (close a form, the menu, a sub page ...) instead of closing it.
+const SHEETS = ["sheet5", "sheet6", "sheet4", "sheet3", "sheet2", "sheet"];
+const openSheet = () => SHEETS.find((id) => $(id).classList.contains("open"));
+const atRoot = () => !openSheet() && !$("side").classList.contains("open") && view === "overview" && sub === "summary" && !catFilter;
+let guard = false, skipPop = false;
+function syncHistory() {
+  if (!atRoot() && !guard) { history.pushState({ hm: 1 }, ""); guard = true; }
+  else if (atRoot() && guard) { guard = false; skipPop = true; history.back(); }
+}
+function goBack() {
+  const sh = openSheet();
+  if (sh) { $(sh).classList.remove("open"); return; }
+  if ($("side").classList.contains("open")) { closeSide(); return; }
+  if (view === "settings" && setPage !== "main") { setPage = "main"; render(); return; }
+  if (view === "overview" && catFilter) { catFilter = null; render(); return; }
+  if (view === "overview" && sub !== "summary") { sub = "summary"; render(); return; }
+  if (view !== "overview") { view = "overview"; render(); window.scrollTo(0, 0); }
+}
+window.addEventListener("popstate", () => {
+  if (skipPop) { skipPop = false; return; }
+  guard = false;
+  goBack();
+  syncHistory();
+});
+["click", "change"].forEach((ev) => document.addEventListener(ev, () => setTimeout(syncHistory, 0)));
 
 processRecurring();
 render();
