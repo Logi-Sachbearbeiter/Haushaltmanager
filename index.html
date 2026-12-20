@@ -257,6 +257,7 @@
       <button data-p="month" class="on">Month</button>
       <button data-p="ytd">YTD</button>
       <button data-p="12m">TTM</button>
+      <button data-p="total">Total</button>
       <button data-p="custom">Custom</button>
     </div>
     <div class="month">
@@ -913,12 +914,18 @@ function range() {
   const end = new Date(y, now.getMonth(), Math.min(now.getDate(), new Date(y, now.getMonth() + 1, 0).getDate()));
   if (period === "ytd") return { from: `${y}-01-01`, to: iso(end) };
   if (period === "12m") return { from: iso(new Date(end.getFullYear() - 1, end.getMonth(), end.getDate() + 1)), to: iso(end) };
+  if (period === "total") { // everything since the very first entry
+    let first = iso(now), last = iso(now);
+    data.transactions.forEach((t) => { if (t.date < first) first = t.date; if (t.date > last) last = t.date; });
+    return { from: first, to: last };
+  }
   return custom.from <= custom.to ? { ...custom } : { from: custom.to, to: custom.from };
 }
 function periodLabel() {
   const { from, to } = range();
   if (period === "month") return monthFmt.format(cur);
   if (period === "ytd") return `${dmFmt.format(parseIso(from))} – ${fmtDate(to)}`;
+  if (period === "total") return `Since ${fmtDate(from)}`;
   return `${fmtDate(from)} – ${fmtDate(to)}`;
 }
 function periodTx() {
@@ -998,8 +1005,8 @@ function renderAccountSelects() {
 function renderOverview() {
   document.querySelectorAll("#periods button").forEach((b) => b.classList.toggle("on", b.dataset.p === period));
   $("periodLabel").textContent = periodLabel();
-  $("prevP").disabled = period === "custom";
-  $("nextP").disabled = period === "custom" || (period !== "month" && yearsBack === 0);
+  $("prevP").disabled = period === "custom" || period === "total";
+  $("nextP").disabled = period === "custom" || period === "total" || (period !== "month" && yearsBack === 0);
   $("customBox").hidden = period !== "custom";
   $("cFrom").value = custom.from; $("cTo").value = custom.to;
 
