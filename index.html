@@ -685,7 +685,13 @@ const DEFAULT_TAGS = {
   "ce099e27-03ae-45ee-81d1-04caf33006ef": ["electricity"],          // Utilities
   "b97a1aa4-5290-4c23-84fd-31eeea85357c": ["charging", "parking"],  // Car running costs
   "DefaultHealth": ["eqology"],                                      // Health
-  "1b0a7c45-166c-47e8-90c2-e307888a070e": ["dm", "bipa", "müller"]  // Drugstore
+  "1b0a7c45-166c-47e8-90c2-e307888a070e": ["dm", "bipa", "müller"], // Drugstore
+  "6f52ff3f-775d-421c-8e3e-516700c0d27f": ["haircut"],                // Beauty
+  "b09daed0-949e-4f0e-80e4-db8dd74a7577": ["obs", "netflix", "spotify"], // Streaming
+  "a766b85f-72fb-4c8a-abd3-b5383a4bb384": ["yesss!"],                 // Phone/Internet
+  "DefaultCafe": ["canteen", "foodorderings"],                         // Canteen
+  "DefaultProducts": ["hofer", "lidl", "billa", "spar"],               // Groceries
+  "DefaultSport": ["fitinn", "tennis"]                                 // Sports
 };
 // Old German names from earlier versions -> English (used once to translate existing data).
 const LEGACY_GROUPS = { "Haushalt": "Household", "Mobilität": "Mobility", "Beauty & Gesundheit": "Beauty & Health", "Medien": "Media",
@@ -728,6 +734,7 @@ function migrateEnglish(d) {
   (d.categories || []).forEach((c) => { if (c.tags === undefined && DEFAULT_TAGS[c.id]) { c.tags = DEFAULT_TAGS[c.id].slice(); ch = true; } });
   // notes: German words -> English (Strom, Parken)
   (d.transactions || []).forEach((t) => {
+    if (t.note && /#Essensbestellung\b/.test(t.note)) set(t, "note", t.note.replace(/#Essensbestellung\b/g, "#foodorderings"));
     if (!t.note || !/strom|park/i.test(t.note)) return;
     set(t, "note", t.note.replace(/\bStrom \(Ausgleich Rückzahlung\)/g, "Electricity (settlement refund)").replace(/\bStrom\b/g, "Electricity")
       .replace(/#Parken\b/g, "#parking").replace(/\bParken\b/g, "Parking").replace(/\bParkkarte\b/g, "Parking card").replace(/\bParkstrafe\b/g, "Parking fine")
