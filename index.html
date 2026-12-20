@@ -186,6 +186,10 @@
   .order button { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 8px; width: 34px; height: 32px; font-size: 15px; }
   #txSearch { margin-bottom: 10px; }
   #txInfo { margin: -2px 0 10px; font-size: 15px; color: var(--text); }
+  .tagrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .tagrow:empty { display: none; }
+  .tagrow button { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 99px; padding: 7px 14px; font-size: 14px; font-weight: 600; }
+  .tagrow button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
   .chip { display: inline-flex; align-items: center; gap: 8px; background: var(--brand-soft); color: var(--text); border: 0; border-radius: 99px; padding: 8px 14px; font-size: 14px; font-weight: 600; margin-bottom: 10px; }
   .legend li { cursor: pointer; }
   .syncbtn { font-size: 22px; padding: 2px 4px; }
@@ -476,6 +480,7 @@
     <input id="fDate" type="date">
     <label for="fNote">Note (optional)</label>
     <input id="fNote" placeholder="e.g. weekly groceries" autocomplete="off">
+    <div class="tagrow" id="fTags"></div>
     <div class="row">
       <button class="btn ghost" id="cancelBtn">Cancel</button>
       <button class="btn primary" id="saveBtn">Save</button>
@@ -505,6 +510,8 @@
       </div>
       <label for="s2Desc">What belongs here (shown in the info overview)</label>
       <textarea id="s2Desc" placeholder="e.g. furniture, kitchen utensils, cleaning supplies"></textarea>
+      <label for="s2Tags">Hashtags (buttons when adding a transaction, separated by spaces)</label>
+      <input id="s2Tags" placeholder="e.g. dm bipa müller" autocomplete="off">
     </div>
     <div id="s2AccWrap">
       <label for="s2Owner">Belongs to</label>
@@ -673,6 +680,13 @@ const KNOWN = {
   "Donations": ["Other", "💸", "#f9aaa7", ""],
   "Insurance Naya": ["Other", "💆", "#f03eb4", ""]
 };
+// Hashtag buttons per category (category id -> tags)
+const DEFAULT_TAGS = {
+  "ce099e27-03ae-45ee-81d1-04caf33006ef": ["electricity"],          // Utilities
+  "b97a1aa4-5290-4c23-84fd-31eeea85357c": ["charging", "parking"],  // Car running costs
+  "DefaultHealth": ["eqology"],                                      // Health
+  "1b0a7c45-166c-47e8-90c2-e307888a070e": ["dm", "bipa", "müller"]  // Drugstore
+};
 // Old German names from earlier versions -> English (used once to translate existing data).
 const LEGACY_GROUPS = { "Haushalt": "Household", "Mobilität": "Mobility", "Beauty & Gesundheit": "Beauty & Health", "Medien": "Media",
   "Kulinarik": "Food & Drink", "Freizeit": "Leisure", "Sonstige": "Other" };
@@ -710,11 +724,20 @@ function migrateEnglish(d) {
   });
   (d.accounts || []).forEach((a) => set(a, "name", LEGACY_ACC[a.name]));
   (d.recurring || []).forEach((r) => set(r, "name", LEGACY_REC[r.name]));
+  // default hashtags (only for categories that never had any)
+  (d.categories || []).forEach((c) => { if (c.tags === undefined && DEFAULT_TAGS[c.id]) { c.tags = DEFAULT_TAGS[c.id].slice(); ch = true; } });
+  // notes: German words -> English (Strom, Parken)
+  (d.transactions || []).forEach((t) => {
+    if (!t.note || !/strom|park/i.test(t.note)) return;
+    set(t, "note", t.note.replace(/\bStrom \(Ausgleich Rückzahlung\)/g, "Electricity (settlement refund)").replace(/\bStrom\b/g, "Electricity")
+      .replace(/#Parken\b/g, "#parking").replace(/\bParken\b/g, "Parking").replace(/\bParkkarte\b/g, "Parking card").replace(/\bParkstrafe\b/g, "Parking fine")
+      .replace(/#Charging\b/g, "#charging"));
+  });
   // notes: "Laden" (EV charging) -> "Charging", but "Weinladen" is a wine store
   (d.transactions || []).forEach((t) => {
     if (!t.note || !/laden/i.test(t.note)) return;
     const n = t.note === "Weinladen" ? "Winestore" : t.note
-      .replace(/#Laden\b/g, "#Charging").replace(/\bSchnellladen\b/g, "Fast charging").replace(/\bLaden\b/g, "Charging");
+      .replace(/#Laden\b/g, "#charging").replace(/\bSchnellladen\b/g, "Fast charging").replace(/\bLaden\b/g, "Charging");
     set(t, "note", n);
   });
   // two groups may now share a name (e.g. "Other") - keep the first
@@ -757,7 +780,8 @@ const DEFAULT_CATEGORIES = [
   {"id": "other_income", "type": "in", "name": "Other", "icon": "📦", "color": "#67af45"},
   {"id": "76e15254-c382-435e-b07e-3c0cb8a6ffe7", "type": "in", "name": "Willhaben", "icon": "💸", "color": "#18bbc6"},
   {"id": "e95845b5-faff-4f82-817b-16128e40a958", "type": "in", "name": "Capital gains", "icon": "📈", "color": "#ec8207"}
-].map((c) => (c.type === "out" && KNOWN[c.name] ? { ...c, group: KNOWN[c.name][0], desc: KNOWN[c.name][3] } : c));
+].map((c) => (c.type === "out" && KNOWN[c.name] ? { ...c, group: KNOWN[c.name][0], desc: KNOWN[c.name][3] } : c))
+ .map((c) => (DEFAULT_TAGS[c.id] ? { ...c, tags: DEFAULT_TAGS[c.id].slice() } : c));
 function structuredCloneSafe(o) { return JSON.parse(JSON.stringify(o)); }
 
 const DEFAULT = {
@@ -1461,6 +1485,14 @@ function drawFormType() {
   $("fCatWrap").hidden = tr; $("fToWrap").hidden = !tr;
   $("fAccLabel").textContent = tr ? "From account" : "Account";
   if (!tr) fCat = drawCats("fCats", fType, fCat);
+  drawTags();
+}
+// Hashtag buttons of the chosen category; tapping adds or removes "#tag" in the note.
+const hasTag = (note, tag) => new RegExp("(^|\\s)#" + tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?=\\s|$)", "i").test(note);
+function drawTags() {
+  const c = fType !== "transfer" && data.categories.find((x) => x.id === fCat);
+  const tags = (c && c.tags) || [], note = $("fNote").value;
+  $("fTags").innerHTML = tags.map((t) => `<button type="button" data-tag="${esc(t)}" class="${hasTag(note, t) ? "on" : ""}">#${esc(t)}</button>`).join("");
 }
 function closeForm() { $("sheet").classList.remove("open"); }
 function saveForm() {
@@ -1498,6 +1530,7 @@ function openEdit(kind, item, type) {
   $("groupList").innerHTML = data.groups.map((g) => `<option value="${esc(g.name)}">`).join("");
   $("s2Group").value = item && item.group ? item.group : "";
   $("s2Desc").value = item && item.desc ? item.desc : "";
+  $("s2Tags").value = item && item.tags ? item.tags.map((t) => "#" + t).join(" ") : "";
   $("s2Owner").innerHTML = data.users.map((u) => `<option value="${u.id}">${esc(u.name)}</option>`).join("");
   $("s2Owner").value = item && item.owner ? item.owner : defaultOwner();
   $("s2Start").value = kind === "acc" && item && item.start ? fmtInput(item.start) : "";
@@ -1520,7 +1553,8 @@ function saveEdit() {
     const fields = { name, icon: s2.icon, start: Math.round(n * 100), excluded: !$("s2Counted").checked, owner: $("s2Owner").value };
     if (s2.item) Object.assign(s2.item, fields); else data.accounts.push({ id: uid(), ...fields });
   } else {
-    const extra = { desc: $("s2Desc").value.trim() };
+    const extra = { desc: $("s2Desc").value.trim(),
+      tags: [...new Set($("s2Tags").value.split(/[\s,]+/).map((t) => t.replace(/^#+/, "").trim().toLowerCase()).filter(Boolean))] };
     if (s2.type === "out") {
       extra.group = $("s2Group").value.trim() || "Other";
       if (!data.groups.some((g) => g.name === extra.group)) data.groups.push({ name: extra.group, color: COLORS[data.groups.length % COLORS.length] });
@@ -1720,6 +1754,14 @@ onClick("tabs", "button", (b) => { sub = b.dataset.sub; if (sub === "summary") c
 onClick("chartArea", "[data-catf]", (b) => { catFilter = b.dataset.catf; sub = "list"; render(); window.scrollTo(0, 0); });
 $("catChip").onclick = () => { catFilter = null; render(); };
 $("txSearch").oninput = () => renderTxList();
+onClick("fTags", "[data-tag]", (b) => {
+  const tag = b.dataset.tag, note = $("fNote").value;
+  $("fNote").value = hasTag(note, tag)
+    ? note.replace(new RegExp("(^|\\s)#" + tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?=\\s|$)", "i"), "").replace(/\s+/g, " ").trim()
+    : (note.trim() + " #" + tag).trim();
+  drawTags();
+});
+$("fNote").addEventListener("input", drawTags);
 
 onClick("periods", "button", (b) => { period = b.dataset.p; yearsBack = 0; if (period === "month") { cur = new Date(); cur.setDate(1); } render(); });
 $("prevP").onclick = () => { if (period === "month") cur.setMonth(cur.getMonth() - 1); else yearsBack++; render(); };
