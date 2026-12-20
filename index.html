@@ -400,9 +400,11 @@
       </div>
       <div class="card">
         <h2>Backup</h2>
-        <p class="hint">Your data is stored only on this phone. Save a backup now and then, e.g. to Google Drive, so nothing gets lost.</p>
+        <p class="hint">Save a backup now and then (e.g. to Google Drive), so nothing gets lost.</p>
         <div class="row"><button class="btn primary" id="exportBtn">Save backup</button></div>
         <div class="row"><button class="btn ghost" id="importBtn">Restore backup</button></div>
+        <div class="row"><button class="btn ghost" id="addBtn">Add data from file</button></div>
+        <p class="hint">“Add data from file” adds accounts and transactions from a prepared file (e.g. a converted backup of the other person) without replacing anything. Entries that are already there are skipped.</p>
         <input type="file" id="importFile" accept=".json,application/json" hidden>
       </div>
       <div class="card">
@@ -1605,6 +1607,8 @@ function importData(file) {
   r.onload = () => {
     try {
       const d = JSON.parse(r.result);
+      if (d.haushaltsmanagerAdd) { addData(d); return; }
+      if (addMode) { toast("This is a full backup – use “Restore backup” for it"); return; }
       if (!Array.isArray(d.transactions) || !Array.isArray(d.categories)) throw new Error();
       if (!confirm(`Restore backup with ${d.transactions.length} transactions? Your current data will be replaced.`)) return;
       const meta = data.sync;
@@ -1615,6 +1619,21 @@ function importData(file) {
     } catch (e) { toast("This file can't be read"); }
   };
   r.readAsText(file);
+}
+
+let addMode = false;
+// Adds accounts, categories and transactions from an "add" file; anything with an existing id is skipped.
+function addData(d) {
+  const has = (list, id) => list.some((x) => x.id === id);
+  const cats = (d.categories || []).filter((c) => !has(data.categories, c.id));
+  const accs = (d.accounts || []).filter((a) => !has(data.accounts, a.id));
+  const ids = new Set(data.transactions.map((t) => t.id));
+  const txs = (d.transactions || []).filter((t) => !ids.has(t.id));
+  if (!accs.length && !txs.length) { toast("Everything in this file is already in the app"); return; }
+  const who = d.owner === "u2" ? data.users[1].name : d.owner === "u1" ? data.users[0].name : "";
+  if (!confirm(`Add ${accs.length} accounts and ${txs.length} transactions${who ? " for " + who : ""}?\n\nYour existing data stays as it is.`)) return;
+  data.categories.push(...cats); data.accounts.push(...accs); data.transactions.push(...txs);
+  save(); render(); toast(`Added ${txs.length} transactions`);
 }
 
 // ================= Events =================
@@ -1794,7 +1813,8 @@ $("view-settings").addEventListener("click", (e) => {
   if (add) openEdit("cat", null, add.dataset.add);
 });
 $("exportBtn").onclick = exportData;
-$("importBtn").onclick = () => $("importFile").click();
+$("importBtn").onclick = () => { addMode = false; $("importFile").click(); };
+$("addBtn").onclick = () => { addMode = true; $("importFile").click(); };
 $("importFile").onchange = (e) => { if (e.target.files[0]) importData(e.target.files[0]); e.target.value = ""; };
 
 // ================= Sync via Google Drive =================
