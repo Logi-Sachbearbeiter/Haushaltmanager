@@ -184,6 +184,8 @@
   .colors button.on { border-color: var(--text); }
   .order { display: flex; gap: 6px; }
   .order button { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 8px; width: 34px; height: 32px; font-size: 15px; }
+  #txSearch { margin-bottom: 10px; }
+  #txInfo { margin: -2px 0 10px; }
   .chip { display: inline-flex; align-items: center; gap: 8px; background: var(--brand-soft); color: var(--text); border: 0; border-radius: 99px; padding: 8px 14px; font-size: 14px; font-weight: 600; margin-bottom: 10px; }
   .legend li { cursor: pointer; }
   .syncbtn { font-size: 22px; padding: 2px 4px; }
@@ -287,7 +289,9 @@
       </div>
     </div>
     <div id="sub-list" hidden>
+      <input type="search" id="txSearch" placeholder="🔍 Search (note, category, account, amount)" autocomplete="off">
       <button class="chip" id="catChip" hidden></button>
+      <div id="txInfo" class="hint" hidden></div>
       <div id="txList"></div>
     </div>
   </section>
@@ -1009,14 +1013,35 @@ function renderOverview() {
   $("tBal").textContent = money(sumIn - sumOut);
   $("tBal").className = sumIn - sumOut < 0 ? "out" : "in";
   renderChart(tx);
+  renderTxList(all);
+}
+// Transactions list with category filter and search. A search looks through all dates.
+function renderTxList(all) {
+  const q = ($("txSearch").value || "").trim().toLowerCase();
+  if (q) all = data.transactions.filter((t) => accFilter === "all" ? counted(t.accountId) || (t.toAccountId && counted(t.toAccountId)) : touches(t, accFilter));
+  else if (!all) all = periodTx();
   if (catFilter && !data.categories.some((c) => c.id === catFilter)) catFilter = null;
-  const shown = catFilter ? all.filter((t) => t.categoryId === catFilter) : all;
+  let shown = catFilter ? all.filter((t) => t.categoryId === catFilter) : all;
+  if (q) {
+    const terms = q.split(/\s+/);
+    const accName = (id) => { const a = data.accounts.find((x) => x.id === id); return a ? a.name : ""; };
+    shown = shown.filter((t) => {
+      const e = (t.amount / 100).toFixed(2);
+      const hay = [t.note, t.categoryId ? cat(t.categoryId).name : "Transfer", accName(t.accountId), accName(t.toAccountId), e, e.replace(".", ","), t.date].join(" ").toLowerCase();
+      return terms.every((w) => hay.includes(w));
+    });
+  }
   $("catChip").hidden = !catFilter;
   if (catFilter) {
     const c = cat(catFilter), sumC = shown.reduce((a, t) => a + t.amount, 0);
     $("catChip").innerHTML = `${esc(c.icon)} ${esc(c.name)} · ${money(sumC)} <span aria-label="Show all">✕</span>`;
   }
-  $("txList").innerHTML = shown.length ? txRows(shown, true) : `<div class="empty">No transactions in this period.</div>`;
+  $("txInfo").hidden = !q;
+  if (q) {
+    const sIn = shown.filter((t) => t.type === "in").reduce((a, t) => a + t.amount, 0), sOut = shown.filter((t) => t.type === "out").reduce((a, t) => a + t.amount, 0);
+    $("txInfo").textContent = `${shown.length} found in all dates · spent ${money(sOut)}` + (sIn ? ` · received ${money(sIn)}` : "");
+  }
+  $("txList").innerHTML = shown.length ? txRows(shown, true) : `<div class="empty">${q ? "Nothing found." : "No transactions in this period."}</div>`;
 }
 
 function renderChart(tx) {
@@ -1681,6 +1706,7 @@ $("userSel").onchange = (e) => { curUser = e.target.value; localStorage.setItem(
 onClick("tabs", "button", (b) => { sub = b.dataset.sub; if (sub === "summary") catFilter = null; render(); window.scrollTo(0, 0); });
 onClick("chartArea", "[data-catf]", (b) => { catFilter = b.dataset.catf; sub = "list"; render(); window.scrollTo(0, 0); });
 $("catChip").onclick = () => { catFilter = null; render(); };
+$("txSearch").oninput = () => renderTxList();
 
 onClick("periods", "button", (b) => { period = b.dataset.p; yearsBack = 0; if (period === "month") { cur = new Date(); cur.setDate(1); } render(); });
 $("prevP").onclick = () => { if (period === "month") cur.setMonth(cur.getMonth() - 1); else yearsBack++; render(); };
@@ -2033,6 +2059,7 @@ function goBack() {
   if (sh) { $(sh).classList.remove("open"); return; }
   if ($("side").classList.contains("open")) { closeSide(); return; }
   if (view === "settings" && setPage !== "main") { setPage = "main"; render(); return; }
+  if (view === "overview" && sub === "list" && $("txSearch").value) { $("txSearch").value = ""; renderTxList(); return; }
   if (view === "overview" && catFilter) { catFilter = null; render(); return; }
   if (view === "overview" && sub !== "summary") { sub = "summary"; render(); return; }
   if (view !== "overview") { view = "overview"; render(); window.scrollTo(0, 0); }
