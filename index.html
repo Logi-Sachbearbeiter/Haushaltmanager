@@ -371,7 +371,7 @@
         <h2>Users</h2>
         <label for="u1Name">User 1</label><input id="u1Name" autocomplete="off">
         <label for="u2Name">User 2</label><input id="u2Name" autocomplete="off">
-        <p class="hint">“Family” always shows the sum of both users.</p>
+        <p class="hint">“Household” always shows the sum of both users.</p>
       </div>
       <div class="card">
         <h2>Categories</h2>
@@ -954,7 +954,7 @@ function processRecurring() {
 const TITLES = { overview: "Overview", accounts: "Accounts", energy: "Energy", recurring: "Recurring payments", statistics: "Statistics", settings: "Settings" };
 
 function render() {
-  $("userSel").innerHTML = data.users.map((u) => `<option value="${u.id}">${esc(u.name)}</option>`).join("") + `<option value="family">Family</option>`;
+  $("userSel").innerHTML = data.users.map((u) => `<option value="${u.id}">${esc(u.name)}</option>`).join("") + `<option value="family">Household</option>`;
   $("userSel").value = curUser;
   $("viewTitle").textContent = TITLES[view];
   document.querySelectorAll("#side [data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === view));
