@@ -710,6 +710,13 @@ function migrateEnglish(d) {
   });
   (d.accounts || []).forEach((a) => set(a, "name", LEGACY_ACC[a.name]));
   (d.recurring || []).forEach((r) => set(r, "name", LEGACY_REC[r.name]));
+  // notes: "Laden" (EV charging) -> "Charging", but "Weinladen" is a wine store
+  (d.transactions || []).forEach((t) => {
+    if (!t.note || !/laden/i.test(t.note)) return;
+    const n = t.note === "Weinladen" ? "Winestore" : t.note
+      .replace(/#Laden\b/g, "#Charging").replace(/\bSchnellladen\b/g, "Fast charging").replace(/\bLaden\b/g, "Charging");
+    set(t, "note", n);
+  });
   // two groups may now share a name (e.g. "Other") - keep the first
   if (d.groups) { const seen = new Set(); const before = d.groups.length;
     d.groups = d.groups.filter((g) => !seen.has(g.name) && seen.add(g.name)); if (d.groups.length !== before) ch = true; }
