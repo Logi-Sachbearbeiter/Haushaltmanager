@@ -1738,7 +1738,7 @@ $("importFile").onchange = (e) => { if (e.target.files[0]) importData(e.target.f
 // Both phones read and write one JSON file in Google Drive. Records are merged one by one (newer change wins).
 const SYNC_KEY = "haushaltsmanager-sync";
 // Public Google identifiers of this app (not secret). Filled in once the Google project exists.
-const BUILTIN_GOOGLE = { client: "", apiKey: "", appId: "" };
+const BUILTIN_GOOGLE = { client: "14649848430-jeinjva9e6dn1s24flbf9np8fbotooi5.apps.googleusercontent.com", apiKey: "", appId: "14649848430" };
 const SCOPE = "https://www.googleapis.com/auth/drive.file";
 let syncCfg = JSON.parse(localStorage.getItem(SYNC_KEY) || "null");
 let syncBusy = false, syncTimer = null, syncMsg = "", pendingChanges = false;
