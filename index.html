@@ -1628,12 +1628,17 @@ function addData(d) {
   const cats = (d.categories || []).filter((c) => !has(data.categories, c.id));
   const accs = (d.accounts || []).filter((a) => !has(data.accounts, a.id));
   const ids = new Set(data.transactions.map((t) => t.id));
-  const txs = (d.transactions || []).filter((t) => !ids.has(t.id));
+  // also skip entries that look identical to one already in the app (same day, amount, type and account),
+  // e.g. a recurring payment the app already booked by itself
+  const sig = (t) => [t.type, t.amount, t.date, t.accountId, t.toAccountId || ""].join("|");
+  const sigs = new Set(data.transactions.map(sig));
+  let dup = 0;
+  const txs = (d.transactions || []).filter((t) => !ids.has(t.id) && (!sigs.has(sig(t)) || (dup++, false)));
   if (!accs.length && !txs.length) { toast("Everything in this file is already in the app"); return; }
   const who = d.owner === "u2" ? data.users[1].name : d.owner === "u1" ? data.users[0].name : "";
   if (!confirm(`Add ${accs.length} accounts and ${txs.length} transactions${who ? " for " + who : ""}?\n\nYour existing data stays as it is.`)) return;
   data.categories.push(...cats); data.accounts.push(...accs); data.transactions.push(...txs);
-  save(); render(); toast(`Added ${txs.length} transactions`);
+  save(); render(); toast(`Added ${txs.length} transactions` + (dup ? ` (${dup} already there, skipped)` : ""));
 }
 
 // ================= Events =================
