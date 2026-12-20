@@ -115,7 +115,7 @@
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .cats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
   .cats button { border: 3px solid transparent; background: var(--bg); border-radius: 12px; padding: 8px 2px; box-shadow: 0 0 0 0 transparent;
-    font-size: 12px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    font-size: 12px; line-height: 1.2; color: var(--text); overflow: hidden; overflow-wrap: anywhere; hyphens: auto; }
   .cats button span { display: block; font-size: 22px; margin-bottom: 2px; }
   .cats button.on { border-color: var(--card); box-shadow: 0 0 0 3px var(--text); font-weight: 700; }
   .row { display: flex; gap: 10px; margin-top: 18px; }
@@ -166,6 +166,8 @@
   .info-cat:first-of-type { border-top: 0; }
   .info-cat b { display: block; font-size: 15px; }
   .info-cat span.d { color: var(--muted); font-size: 14px; }
+  .info-cat .grow { flex: 1; min-width: 0; }
+  .info-cat textarea.infodesc { width: 100%; margin-top: 4px; font: inherit; font-size: 14px; }
   textarea { resize: vertical; min-height: 64px; }
   .navrow { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; padding: 14px 0; text-align: left; }
   .navrow:first-of-type { border-top: 0; }
@@ -431,7 +433,7 @@
     <div id="set-groups" hidden>
       <button class="backbtn" data-page="main">‹ Settings</button>
       <div class="card">
-        <h2>Groups (Überkategorien)</h2>
+        <h2>Groups</h2>
         <div id="groupList2"></div>
         <button class="linkbtn" id="addGroupBtn">+ New group</button>
       </div>
@@ -489,11 +491,11 @@
     <div id="s2CatWrap">
       <div id="s2GroupWrap">
         <label for="s2Group">Group</label>
-        <input id="s2Group" list="groupList" placeholder="e.g. Haushalt" autocomplete="off">
+        <input id="s2Group" list="groupList" placeholder="e.g. Household" autocomplete="off">
         <datalist id="groupList"></datalist>
       </div>
       <label for="s2Desc">What belongs here (shown in the info overview)</label>
-      <textarea id="s2Desc" placeholder="e.g. Möbel, Küchenutensilien, Reinigungsartikel"></textarea>
+      <textarea id="s2Desc" placeholder="e.g. furniture, kitchen utensils, cleaning supplies"></textarea>
     </div>
     <div id="s2AccWrap">
       <label for="s2Owner">Belongs to</label>
@@ -609,7 +611,7 @@
   <div class="box">
     <h3>What goes where</h3>
     <div id="infoBody"></div>
-    <div class="row"><button class="btn ghost" id="infoClose">Close</button></div>
+    <div class="row"><button class="btn ghost" id="infoClose">Close</button><button class="btn" id="infoEdit">Edit</button></div>
   </div>
 </div>
 
@@ -625,78 +627,120 @@ const COLORS = ["#0f766e","#f59e0b","#6366f1","#ec4899","#14b8a6","#84cc16","#ef
 
 // Expense groups (order = display order) and the category layout Naya used before.
 const DEFAULT_GROUPS = [
-  { name: "Haushalt", color: "#5f6368" },
-  { name: "Mobilität", color: "#4e8a35" },
-  { name: "Beauty & Gesundheit", color: "#14a89a" },
-  { name: "Medien", color: "#2f62d0" },
-  { name: "Kulinarik", color: "#e0a030" },
-  { name: "Freizeit", color: "#7f55cf" },
-  { name: "Sonstige", color: "#e84545" }
+  { name: "Household", color: "#5f6368" },
+  { name: "Mobility", color: "#4e8a35" },
+  { name: "Beauty & Health", color: "#14a89a" },
+  { name: "Media", color: "#2f62d0" },
+  { name: "Food & Drink", color: "#e0a030" },
+  { name: "Leisure", color: "#7f55cf" },
+  { name: "Other", color: "#e84545" }
 ];
 // name -> [group, icon, colour, description]
 const KNOWN = {
-  "Miete": ["Haushalt", "🏠", "#262626", "inkl. Internet, Wasser, Strom und andere Betriebskosten"],
-  "Zuhause": ["Haushalt", "🏡", "#595959", "Möbel, Küchenutensilien, Reinigungsartikel (z.B. Kühlschrank, Pfanne, Waschmittel)"],
-  "Nebenkosten": ["Haushalt", "💡", "#8c8c8c", ""],
-  "Technik": ["Haushalt", "📦", "#c9c9c9", "Elektronik außer Handy und Küchengeräte (z.B. externe Festplatte, GoPro, Laptop)"],
-  "Auto Fixkosten": ["Mobilität", "🚗", "#53664a", "z.B. Versicherung, ÖAMTC, Parkpickerl, Vignette"],
-  "Auto Instandhaltung": ["Mobilität", "🔧", "#9ab58e", "Werkstattbesuche"],
-  "Auto variable Kosten": ["Mobilität", "🧽", "#8ed46a", "Tanken, Parkautomaten, Maut"],
-  "Verkehrsmittel": ["Mobilität", "🚌", "#4f8f2f", "ÖPNV-Tickets, Taxi"],
-  "Bekleidung": ["Beauty & Gesundheit", "👕", "#1ab8c6", "Schuhe, Kleidung, Sportschuhe"],
-  "Gesundheit": ["Beauty & Gesundheit", "❤️", "#0e9384", "eqology, Arztbesuche, Apotheke, Kreatin, Protein"],
-  "Drogerie": ["Beauty & Gesundheit", "🪥", "#4fded3", "Zahnpasta, Waschmittel, Sonnencreme, Putzmittel"],
-  "Beauty": ["Beauty & Gesundheit", "💇", "#8eeedd", "Haareschnitt"],
-  "Streaming": ["Medien", "📺", "#2235d6", "Netflix, Spotify, Rundfunkgebühren"],
-  "Handy/Internet": ["Medien", "📱", "#2f72cf", "Vertrag und Handy, keine SIM Karten im Ausland"],
-  "Bildung": ["Medien", "📚", "#6fb2e0", "Lehrbücher, Sprachapps, Bücher"],
-  "Kantine": ["Kulinarik", "🍽️", "#ece050", "Arbeitskantine, Essensbestellungen in der Arbeit"],
-  "Lebensmittel": ["Kulinarik", "🛒", "#efb20f", "Lebensmitteleinkauf, Würstelstand, Proteinriegel"],
-  "Restaurant": ["Kulinarik", "🍔", "#e8721c", "Richtig ins Restaurant"],
-  "Sport": ["Freizeit", "🏋️", "#7c57cf", "Fitinn, Skifahren, Tennis, Sportausrüstung"],
-  "Ausgehen": ["Freizeit", "🍸", "#9353cf", "Konzerte, Veranstaltungen, Alkohol"],
-  "Urlaub & Ausflüge": ["Freizeit", "✈️", "#ad97f5", "Flüge, Unterkünfte, Eintritte Museen, Hängematte"],
-  "Andere": ["Sonstige", "❔", "#f03434", "z.B. Strafen, Spenden, Passfotos"],
-  "Versicherungen": ["Sonstige", "🛡️", "#ef4f55", "Reiseversicherung"],
-  "Geschenke": ["Sonstige", "🎁", "#f6747a", "z.B. Weihnachtsgeschenke, Familiengeburtstage"],
-  "Spenden": ["Sonstige", "💸", "#f9aaa7", ""],
-  "Versicherung Naya": ["Sonstige", "💆", "#f03eb4", ""]
+  "Rent": ["Household", "🏠", "#262626", "Incl. internet, water, electricity and other running costs"],
+  "Home": ["Household", "🏡", "#595959", "Furniture, kitchen utensils, cleaning supplies (e.g. fridge, pan, detergent)"],
+  "Utilities": ["Household", "💡", "#8c8c8c", ""],
+  "Electronics": ["Household", "📦", "#c9c9c9", "Electronics except phones and kitchen appliances (e.g. external hard drive, GoPro, laptop)"],
+  "Car fixed costs": ["Mobility", "🚗", "#53664a", "E.g. insurance, ÖAMTC, parking permit, motorway vignette"],
+  "Car maintenance": ["Mobility", "🔧", "#9ab58e", "Garage visits"],
+  "Car running costs": ["Mobility", "🧽", "#8ed46a", "Fuel, parking meters, tolls"],
+  "Public transport": ["Mobility", "🚌", "#4f8f2f", "Public transport tickets, taxi"],
+  "Clothing": ["Beauty & Health", "👕", "#1ab8c6", "Shoes, clothes, trainers"],
+  "Health": ["Beauty & Health", "❤️", "#0e9384", "Eqology, doctor visits, pharmacy, creatine, protein"],
+  "Drugstore": ["Beauty & Health", "🪥", "#4fded3", "Toothpaste, detergent, sunscreen, cleaning products"],
+  "Beauty": ["Beauty & Health", "💇", "#8eeedd", "Haircuts"],
+  "Streaming": ["Media", "📺", "#2235d6", "Netflix, Spotify, TV licence fee"],
+  "Phone/Internet": ["Media", "📱", "#2f72cf", "Contract and phone, no SIM cards abroad"],
+  "Education": ["Media", "📚", "#6fb2e0", "Textbooks, language apps, books"],
+  "Canteen": ["Food & Drink", "🍽️", "#ece050", "Work canteen, food orders at work"],
+  "Groceries": ["Food & Drink", "🛒", "#efb20f", "Grocery shopping, sausage stand, protein bars"],
+  "Restaurant": ["Food & Drink", "🍔", "#e8721c", "Proper restaurant visits"],
+  "Sports": ["Leisure", "🏋️", "#7c57cf", "Fitinn, skiing, tennis, sports equipment"],
+  "Going out": ["Leisure", "🍸", "#9353cf", "Concerts, events, alcohol"],
+  "Holidays & trips": ["Leisure", "✈️", "#ad97f5", "Flights, accommodation, museum tickets, hammock"],
+  "Other": ["Other", "❔", "#f03434", "E.g. fines, donations, passport photos"],
+  "Insurance": ["Other", "🛡️", "#ef4f55", "Travel insurance"],
+  "Gifts": ["Other", "🎁", "#f6747a", "E.g. Christmas presents, family birthdays"],
+  "Donations": ["Other", "💸", "#f9aaa7", ""],
+  "Insurance Naya": ["Other", "💆", "#f03eb4", ""]
 };
+// Old German names from earlier versions -> English (used once to translate existing data).
+const LEGACY_GROUPS = { "Haushalt": "Household", "Mobilität": "Mobility", "Beauty & Gesundheit": "Beauty & Health", "Medien": "Media",
+  "Kulinarik": "Food & Drink", "Freizeit": "Leisure", "Sonstige": "Other" };
+const LEGACY_OUT = { "Miete": "Rent", "Zuhause": "Home", "Nebenkosten": "Utilities", "Technik": "Electronics", "Auto Fixkosten": "Car fixed costs",
+  "Auto Instandhaltung": "Car maintenance", "Auto variable Kosten": "Car running costs", "Verkehrsmittel": "Public transport",
+  "Bekleidung": "Clothing", "Gesundheit": "Health", "Drogerie": "Drugstore", "Handy/Internet": "Phone/Internet", "Bildung": "Education",
+  "Kantine": "Canteen", "Lebensmittel": "Groceries", "Sport": "Sports", "Ausgehen": "Going out", "Urlaub & Ausflüge": "Holidays & trips",
+  "Andere": "Other", "Versicherungen": "Insurance", "Geschenke": "Gifts", "Genschenke": "Gifts", "Spenden": "Donations", "Versicherung Naya": "Insurance Naya" };
+const LEGACY_IN = { "Gehaltsabrechnung": "Salary", "Geschenk": "Gift", "Interessen": "Interest", "Andere": "Other", "Kapitalerträge": "Capital gains" };
+const LEGACY_ACC = { "Geldbörse": "Wallet", "Autogeldbörse": "Car wallet", "Gutscheine": "Vouchers", "Kaution": "Rental deposit",
+  "Forderungen": "Receivables", "Auto": "Car", "Wise Sparkonto": "Wise Savings", "Depot": "Investment account", "Girokonto": "Current account", "Bargeld": "Cash" };
+const LEGACY_REC = { "Miete": "Rent" };
+const LEGACY_DESC = {
+  "inkl. Internet, Wasser, Strom und andere Betriebskosten": "Rent",
+  "Möbel, Küchenutensilien, Reinigungsartikel (z.B. Kühlschrank, Pfanne, Waschmittel)": "Home",
+  "Elektronik außer Handy und Küchengeräte (z.B. externe Festplatte, GoPro, Laptop)": "Electronics",
+  "z.B. Versicherung, ÖAMTC, Parkpickerl, Vignette": "Car fixed costs", "Werkstattbesuche": "Car maintenance",
+  "Tanken, Parkautomaten, Maut": "Car running costs", "ÖPNV-Tickets, Taxi": "Public transport", "Schuhe, Kleidung, Sportschuhe": "Clothing",
+  "eqology, Arztbesuche, Apotheke, Kreatin, Protein": "Health", "Zahnpasta, Waschmittel, Sonnencreme, Putzmittel": "Drugstore",
+  "Haareschnitt": "Beauty", "Netflix, Spotify, Rundfunkgebühren": "Streaming", "Vertrag und Handy, keine SIM Karten im Ausland": "Phone/Internet",
+  "Lehrbücher, Sprachapps, Bücher": "Education", "Arbeitskantine, Essensbestellungen in der Arbeit": "Canteen",
+  "Lebensmitteleinkauf, Würstelstand, Proteinriegel": "Groceries", "Richtig ins Restaurant": "Restaurant",
+  "Fitinn, Skifahren, Tennis, Sportausrüstung": "Sports", "Konzerte, Veranstaltungen, Alkohol": "Going out",
+  "Flüge, Unterkünfte, Eintritte Museen, Hängematte": "Holidays & trips", "z.B. Strafen, Spenden, Passfotos": "Other",
+  "Reiseversicherung": "Insurance", "z.B. Weihnachtsgeschenke, Familiengeburtstage": "Gifts" };
+// Translates German names and descriptions from earlier versions. Returns true if anything changed.
+function migrateEnglish(d) {
+  let ch = false;
+  const set = (o, k, v) => { if (v !== undefined && o[k] !== v) { o[k] = v; ch = true; } };
+  (d.groups || []).forEach((g) => set(g, "name", LEGACY_GROUPS[g.name]));
+  (d.categories || []).forEach((c) => {
+    set(c, "name", (c.type === "in" ? LEGACY_IN : LEGACY_OUT)[c.name]);
+    if (c.group) set(c, "group", LEGACY_GROUPS[c.group]);
+    if (c.desc && LEGACY_DESC[c.desc] && KNOWN[LEGACY_DESC[c.desc]]) set(c, "desc", KNOWN[LEGACY_DESC[c.desc]][3]);
+  });
+  (d.accounts || []).forEach((a) => set(a, "name", LEGACY_ACC[a.name]));
+  (d.recurring || []).forEach((r) => set(r, "name", LEGACY_REC[r.name]));
+  // two groups may now share a name (e.g. "Other") - keep the first
+  if (d.groups) { const seen = new Set(); const before = d.groups.length;
+    d.groups = d.groups.filter((g) => !seen.has(g.name) && seen.add(g.name)); if (d.groups.length !== before) ch = true; }
+  return ch;
+}
 // Built-in categories = the ones from Naya's old app (same ids as in the import file, so imports match them).
 // Group and description come from KNOWN above.
 const DEFAULT_CATEGORIES = [
-  {"id": "dc4977ac-cc4a-4dba-b5a4-21837a23314c", "type": "out", "name": "Miete", "icon": "🏠", "color": "#242424"},
-  {"id": "DefaultHome", "type": "out", "name": "Zuhause", "icon": "🏡", "color": "#616161"},
-  {"id": "ce099e27-03ae-45ee-81d1-04caf33006ef", "type": "out", "name": "Nebenkosten", "icon": "💡", "color": "#888888"},
-  {"id": "56b07bd4-7cc6-4bf9-8584-6e2a314443db", "type": "out", "name": "Technik", "icon": "📦", "color": "#c9c9c9"},
-  {"id": "26b0e68b-ed3b-4f42-9d50-8e29f74c7b4a", "type": "out", "name": "Auto Fixkosten", "icon": "🚗", "color": "#526749"},
-  {"id": "c9d3acab-4076-4040-af09-22645ab960a1", "type": "out", "name": "Auto Instandhaltung", "icon": "🔧", "color": "#9bb68e"},
-  {"id": "b97a1aa4-5290-4c23-84fd-31eeea85357c", "type": "out", "name": "Auto variable Kosten", "icon": "🧽", "color": "#8dd66b"},
-  {"id": "DefaultTransport", "type": "out", "name": "Verkehrsmittel", "icon": "🚌", "color": "#4e8e2f"},
-  {"id": "98df9f85-dc9c-4947-9191-8ad0d787f380", "type": "out", "name": "Bekleidung", "icon": "👕", "color": "#18bbc6"},
-  {"id": "DefaultHealth", "type": "out", "name": "Gesundheit", "icon": "❤️", "color": "#0d9383"},
-  {"id": "1b0a7c45-166c-47e8-90c2-e307888a070e", "type": "out", "name": "Drogerie", "icon": "🪥", "color": "#46e3d3"},
+  {"id": "dc4977ac-cc4a-4dba-b5a4-21837a23314c", "type": "out", "name": "Rent", "icon": "🏠", "color": "#242424"},
+  {"id": "DefaultHome", "type": "out", "name": "Home", "icon": "🏡", "color": "#616161"},
+  {"id": "ce099e27-03ae-45ee-81d1-04caf33006ef", "type": "out", "name": "Utilities", "icon": "💡", "color": "#888888"},
+  {"id": "56b07bd4-7cc6-4bf9-8584-6e2a314443db", "type": "out", "name": "Electronics", "icon": "📦", "color": "#c9c9c9"},
+  {"id": "26b0e68b-ed3b-4f42-9d50-8e29f74c7b4a", "type": "out", "name": "Car fixed costs", "icon": "🚗", "color": "#526749"},
+  {"id": "c9d3acab-4076-4040-af09-22645ab960a1", "type": "out", "name": "Car maintenance", "icon": "🔧", "color": "#9bb68e"},
+  {"id": "b97a1aa4-5290-4c23-84fd-31eeea85357c", "type": "out", "name": "Car running costs", "icon": "🧽", "color": "#8dd66b"},
+  {"id": "DefaultTransport", "type": "out", "name": "Public transport", "icon": "🚌", "color": "#4e8e2f"},
+  {"id": "98df9f85-dc9c-4947-9191-8ad0d787f380", "type": "out", "name": "Clothing", "icon": "👕", "color": "#18bbc6"},
+  {"id": "DefaultHealth", "type": "out", "name": "Health", "icon": "❤️", "color": "#0d9383"},
+  {"id": "1b0a7c45-166c-47e8-90c2-e307888a070e", "type": "out", "name": "Drugstore", "icon": "🪥", "color": "#46e3d3"},
   {"id": "6f52ff3f-775d-421c-8e3e-516700c0d27f", "type": "out", "name": "Beauty", "icon": "💇", "color": "#8cf0de"},
   {"id": "b09daed0-949e-4f0e-80e4-db8dd74a7577", "type": "out", "name": "Streaming", "icon": "📺", "color": "#2234d2"},
-  {"id": "a766b85f-72fb-4c8a-abd3-b5383a4bb384", "type": "out", "name": "Handy/Internet", "icon": "📱", "color": "#2e78cf"},
-  {"id": "DefaultEducation", "type": "out", "name": "Bildung", "icon": "📚", "color": "#73b8e1"},
-  {"id": "DefaultCafe", "type": "out", "name": "Kantine", "icon": "☕", "color": "#f2e149"},
-  {"id": "DefaultProducts", "type": "out", "name": "Lebensmittel", "icon": "🛒", "color": "#f2b108"},
+  {"id": "a766b85f-72fb-4c8a-abd3-b5383a4bb384", "type": "out", "name": "Phone/Internet", "icon": "📱", "color": "#2e78cf"},
+  {"id": "DefaultEducation", "type": "out", "name": "Education", "icon": "📚", "color": "#73b8e1"},
+  {"id": "DefaultCafe", "type": "out", "name": "Canteen", "icon": "☕", "color": "#f2e149"},
+  {"id": "DefaultProducts", "type": "out", "name": "Groceries", "icon": "🛒", "color": "#f2b108"},
   {"id": "DefaultLeisure", "type": "out", "name": "Restaurant", "icon": "🍔", "color": "#ea6f18"},
-  {"id": "DefaultSport", "type": "out", "name": "Sport", "icon": "🏋️", "color": "#7455ce"},
-  {"id": "329553e2-f041-4130-b5da-d4b59623a1b7", "type": "out", "name": "Ausgehen", "icon": "🍸", "color": "#9255ce"},
-  {"id": "54954942-1649-4edc-a2ad-78ea30ed7c74", "type": "out", "name": "Urlaub & Ausflüge", "icon": "✈️", "color": "#b095ff"},
-  {"id": "other_expense", "type": "out", "name": "Andere", "icon": "📦", "color": "#f63535"},
-  {"id": "409abaff-9685-41a8-a518-3b2aaede0236", "type": "out", "name": "Versicherungen", "icon": "🛡️", "color": "#f45454"},
-  {"id": "950db491-7ed1-4d71-8823-adc28b089f91", "type": "out", "name": "Geschenke", "icon": "🎁", "color": "#ff7981"},
-  {"id": "2d6c0319-f652-4691-832c-d12118107c9c", "type": "out", "name": "Spenden", "icon": "💸", "color": "#ffb3ac"},
-  {"id": "7d4be48e-8fa0-457a-b595-edff60604517", "type": "out", "name": "Versicherung Naya", "icon": "💆", "color": "#ff2aaa"},
-  {"id": "DefaultSalary", "type": "in", "name": "Gehaltsabrechnung", "icon": "💼", "color": "#2e78cf"},
-  {"id": "DefaultPresent", "type": "in", "name": "Geschenk", "icon": "🎁", "color": "#db4d87"},
-  {"id": "DefaultPercents", "type": "in", "name": "Interessen", "icon": "🏦", "color": "#7455ce"},
-  {"id": "other_income", "type": "in", "name": "Andere", "icon": "📦", "color": "#67af45"},
+  {"id": "DefaultSport", "type": "out", "name": "Sports", "icon": "🏋️", "color": "#7455ce"},
+  {"id": "329553e2-f041-4130-b5da-d4b59623a1b7", "type": "out", "name": "Going out", "icon": "🍸", "color": "#9255ce"},
+  {"id": "54954942-1649-4edc-a2ad-78ea30ed7c74", "type": "out", "name": "Holidays & trips", "icon": "✈️", "color": "#b095ff"},
+  {"id": "other_expense", "type": "out", "name": "Other", "icon": "📦", "color": "#f63535"},
+  {"id": "409abaff-9685-41a8-a518-3b2aaede0236", "type": "out", "name": "Insurance", "icon": "🛡️", "color": "#f45454"},
+  {"id": "950db491-7ed1-4d71-8823-adc28b089f91", "type": "out", "name": "Gifts", "icon": "🎁", "color": "#ff7981"},
+  {"id": "2d6c0319-f652-4691-832c-d12118107c9c", "type": "out", "name": "Donations", "icon": "💸", "color": "#ffb3ac"},
+  {"id": "7d4be48e-8fa0-457a-b595-edff60604517", "type": "out", "name": "Insurance Naya", "icon": "💆", "color": "#ff2aaa"},
+  {"id": "DefaultSalary", "type": "in", "name": "Salary", "icon": "💼", "color": "#2e78cf"},
+  {"id": "DefaultPresent", "type": "in", "name": "Gift", "icon": "🎁", "color": "#db4d87"},
+  {"id": "DefaultPercents", "type": "in", "name": "Interest", "icon": "🏦", "color": "#7455ce"},
+  {"id": "other_income", "type": "in", "name": "Other", "icon": "📦", "color": "#67af45"},
   {"id": "76e15254-c382-435e-b07e-3c0cb8a6ffe7", "type": "in", "name": "Willhaben", "icon": "💸", "color": "#18bbc6"},
-  {"id": "e95845b5-faff-4f82-817b-16128e40a958", "type": "in", "name": "Kapitalerträge", "icon": "📈", "color": "#ec8207"}
+  {"id": "e95845b5-faff-4f82-817b-16128e40a958", "type": "in", "name": "Capital gains", "icon": "📈", "color": "#ec8207"}
 ].map((c) => (c.type === "out" && KNOWN[c.name] ? { ...c, group: KNOWN[c.name][0], desc: KNOWN[c.name][3] } : c));
 function structuredCloneSafe(o) { return JSON.parse(JSON.stringify(o)); }
 
@@ -748,8 +792,8 @@ function normalize(d) {
   // Give expense categories a group (and description) if they don't have one yet.
   d.categories.forEach((c) => {
     if (c.type !== "out" || c.noStats) return;
-    const k = KNOWN[c.name] || (c.name === "Genschenke" ? KNOWN["Geschenke"] : null);
-    if (!c.group) c.group = k ? k[0] : "Sonstige";
+    const k = KNOWN[c.name] || KNOWN[LEGACY_OUT[c.name]] || null;
+    if (!c.group) c.group = k ? k[0] : "Other";
     if (c.desc === undefined && k) c.desc = k[3];
   });
   d.categories.forEach((c) => {
@@ -1329,8 +1373,14 @@ function drawCats(boxId, type, selected) {
   const curC = data.categories.find((c) => c.id === selected && c.type === type);
   if (curC && !list.includes(curC)) list.push(curC); // e.g. a balance adjustment being edited
   if (!list.some((c) => c.id === selected)) selected = list[0] && list[0].id;
-  $(boxId).innerHTML = list.map((c) => { const col = catColor(c.id);
-    return `<button data-cat="${c.id}" class="${c.id === selected ? "on" : ""}" style="background:${col};color:${textOn(col)}"><span>${esc(c.icon)}</span>${esc(c.name)}</button>`; }).join("");
+  // Expenses: every group starts on a new row; free spots at the end of a group stay empty.
+  let html = "", inRow = 0, lastGroup = null;
+  list.forEach((c) => { const col = catColor(c.id);
+    if (type === "out" && lastGroup !== null && (c.group || "") !== lastGroup && inRow) { html += `<i class="gap"></i>`.repeat(4 - inRow); inRow = 0; }
+    lastGroup = c.group || "";
+    html += `<button data-cat="${c.id}" class="${c.id === selected ? "on" : ""}" style="background:${col};color:${textOn(col)}"><span>${esc(c.icon)}</span>${esc(c.name)}</button>`;
+    inRow = (inRow + 1) % 4; });
+  $(boxId).innerHTML = html;
   return selected;
 }
 const SWATCHES = ["#262626","#5f6368","#c9c9c9","#4e8a35","#8ed46a","#14a89a","#4fded3","#2235d6","#2f72cf","#6fb2e0",
@@ -1430,7 +1480,7 @@ function saveEdit() {
   } else {
     const extra = { desc: $("s2Desc").value.trim() };
     if (s2.type === "out") {
-      extra.group = $("s2Group").value.trim() || "Sonstige";
+      extra.group = $("s2Group").value.trim() || "Other";
       if (!data.groups.some((g) => g.name === extra.group)) data.groups.push({ name: extra.group, color: COLORS[data.groups.length % COLORS.length] });
     }
     extra.color = s2.color;
@@ -1559,6 +1609,7 @@ function importData(file) {
       if (!confirm(`Restore backup with ${d.transactions.length} transactions? Your current data will be replaced.`)) return;
       const meta = data.sync;
       data = normalize({ users: d.users, categories: d.categories, accounts: d.accounts, transactions: d.transactions, meters: d.meters, recurring: d.recurring, groups: d.groups });
+      migrateEnglish(data);
       data.sync = meta; // keep change history, so the restore is passed on to other phones as normal changes
       save(); processRecurring(); render(); toast("Backup restored");
     } catch (e) { toast("This file can't be read"); }
@@ -1570,17 +1621,29 @@ function importData(file) {
 const onClick = (id, sel, fn) => ($(id).onclick = (e) => { const b = e.target.closest(sel); if (b) fn(b, e); });
 
 $("menuBtn").onclick = () => ($("side").classList.contains("open") ? closeSide() : openSide());
-$("infoBtn").onclick = () => {
+let infoEditing = false;
+function drawInfo() {
   const outs = data.categories.filter((c) => c.type === "out" && !c.noStats);
   const groups = [...new Set(outs.map((c) => c.group || ""))].sort((a, b) => groupOrder(a) - groupOrder(b));
   $("infoBody").innerHTML = groups.map((g) => `<div class="info-group" style="background:${groupOf(g).color}22">
     <h4 style="color:${groupOf(g).color}">${esc(g || "Without group")}</h4>
     ${outs.filter((c) => (c.group || "") === g).map((c) => `<div class="info-cat"><span class="catdot" style="background:${catColor(c.id)}">${esc(c.icon)}</span>
-      <div><b>${esc(c.name)}</b><span class="d">${c.desc ? esc(c.desc) : "<i>No description yet – tap the category in Settings to add one.</i>"}</span></div></div>`).join("")}
+      <div class="grow"><b>${esc(c.name)}</b>${infoEditing
+        ? `<textarea class="infodesc" data-descid="${c.id}" rows="2" placeholder="What goes into this category?">${esc(c.desc || "")}</textarea>`
+        : `<span class="d">${c.desc ? esc(c.desc) : "<i>No description yet – tap Edit to add one.</i>"}</span>`}</div></div>`).join("")}
   </div>`).join("");
-  $("sheet5").classList.add("open");
+  $("infoEdit").textContent = infoEditing ? "Save" : "Edit";
+  $("infoClose").textContent = infoEditing ? "Cancel" : "Close";
+}
+$("infoBtn").onclick = () => { infoEditing = false; drawInfo(); $("sheet5").classList.add("open"); };
+$("infoEdit").onclick = () => {
+  if (infoEditing) {
+    document.querySelectorAll("#infoBody [data-descid]").forEach((t) => { const c = data.categories.find((x) => x.id === t.dataset.descid); if (c) c.desc = t.value.trim(); });
+    save(); toast("Descriptions saved");
+  }
+  infoEditing = !infoEditing; drawInfo();
 };
-$("infoClose").onclick = () => $("sheet5").classList.remove("open");
+$("infoClose").onclick = () => { if (infoEditing) { infoEditing = false; drawInfo(); } else $("sheet5").classList.remove("open"); };
 $("sheet5").onclick = (e) => { if (e.target === $("sheet5")) $("sheet5").classList.remove("open"); };
 $("backdrop").onclick = closeSide;
 document.querySelectorAll("#side [data-view]").forEach((b) => (b.onclick = () => setView(b.dataset.view)));
@@ -1830,6 +1893,7 @@ async function syncNow(manual) {
       else merged = mergeData(data, remote);
     } else merged = mergeData(data, remote);
     data = merged; lastSnap = snap(data);
+    if (migrateEnglish(data)) stampChanges();
     localStorage.setItem(KEY, JSON.stringify(data));
     if (payloadOf(merged) !== remoteText) await drive("PATCH", UPLOAD_URL(syncCfg.fileId), payloadOf(merged), "application/json");
     Object.assign(syncCfg, { firstDone: true, last: Date.now(), signedInOnce: true });
@@ -1931,6 +1995,7 @@ window.addEventListener("popstate", () => {
 ["click", "change"].forEach((ev) => document.addEventListener(ev, () => setTimeout(syncHistory, 0)));
 
 lastSnap = snap(data);
+if (migrateEnglish(data)) save();
 renderSync();
 processRecurring();
 render();
