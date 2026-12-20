@@ -185,7 +185,7 @@
   .order { display: flex; gap: 6px; }
   .order button { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 8px; width: 34px; height: 32px; font-size: 15px; }
   #txSearch { margin-bottom: 10px; }
-  #txInfo { margin: -2px 0 10px; }
+  #txInfo { margin: -2px 0 10px; font-size: 15px; color: var(--text); }
   .chip { display: inline-flex; align-items: center; gap: 8px; background: var(--brand-soft); color: var(--text); border: 0; border-radius: 99px; padding: 8px 14px; font-size: 14px; font-weight: 600; margin-bottom: 10px; }
   .legend li { cursor: pointer; }
   .syncbtn { font-size: 22px; padding: 2px 4px; }
@@ -1029,11 +1029,10 @@ function renderOverview() {
   renderChart(tx);
   renderTxList(all);
 }
-// Transactions list with category filter and search. A search looks through all dates.
+// Transactions list with category filter and search, within the chosen period (use "Total" for all dates).
 function renderTxList(all) {
   const q = ($("txSearch").value || "").trim().toLowerCase();
-  if (q) all = data.transactions.filter((t) => accFilter === "all" ? counted(t.accountId) || (t.toAccountId && counted(t.toAccountId)) : touches(t, accFilter));
-  else if (!all) all = periodTx();
+  if (!all) all = periodTx();
   if (catFilter && !data.categories.some((c) => c.id === catFilter)) catFilter = null;
   let shown = catFilter ? all.filter((t) => t.categoryId === catFilter) : all;
   if (q) {
@@ -1053,9 +1052,9 @@ function renderTxList(all) {
   $("txInfo").hidden = !q;
   if (q) {
     const sIn = shown.filter((t) => t.type === "in").reduce((a, t) => a + t.amount, 0), sOut = shown.filter((t) => t.type === "out").reduce((a, t) => a + t.amount, 0);
-    $("txInfo").textContent = `${shown.length} found in all dates · spent ${money(sOut)}` + (sIn ? ` · received ${money(sIn)}` : "");
+    $("txInfo").innerHTML = `<b>Spent ${money(sOut)}</b>` + (sIn ? ` · received ${money(sIn)}` : "") + ` · ${shown.length} entr${shown.length === 1 ? "y" : "ies"} ${period === "total" ? "since " + esc(fmtDate(range().from)) : "in " + esc(periodLabel())}`;
   }
-  $("txList").innerHTML = shown.length ? txRows(shown, true) : `<div class="empty">${q ? "Nothing found." : "No transactions in this period."}</div>`;
+  $("txList").innerHTML = shown.length ? txRows(shown, true) : `<div class="empty">${q ? "Nothing found in this period." : "No transactions in this period."}</div>`;
 }
 
 function renderChart(tx) {
