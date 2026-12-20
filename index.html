@@ -396,6 +396,8 @@
         <div id="syncOn" hidden>
           <p class="hint" id="syInfo"></p>
           <div class="row"><button class="btn primary" id="sySync">Sync now</button><button class="btn ghost" id="syLogout">Disconnect</button></div>
+          <div class="row"><button class="btn ghost" id="syFresh">Use this phone's data for all devices</button></div>
+          <p class="hint">Overwrites the sync file with the data on this phone (e.g. after “Restore backup”). All other devices take it over at their next sync, anything else on them is dropped.</p>
         </div>
       </div>
       <div class="card">
@@ -1615,7 +1617,11 @@ function importData(file) {
       data = normalize({ users: d.users, categories: d.categories, accounts: d.accounts, transactions: d.transactions, meters: d.meters, recurring: d.recurring, groups: d.groups });
       migrateEnglish(data);
       data.sync = meta; // keep change history, so the restore is passed on to other phones as normal changes
-      save(); processRecurring(); render(); toast("Backup restored");
+      save(); processRecurring(); clearTimeout(syncTimer); render(); toast("Backup restored");
+      if (syncCfg && syncCfg.fileId) {
+        if (confirm("Use this backup for all devices?\n\nOK = the sync file and all other devices get exactly this backup.\nCancel = merge it with the data already in the sync file.")) freshStart(false);
+        else syncNow(true);
+      }
     } catch (e) { toast("This file can't be read"); }
   };
   r.readAsText(file);
@@ -1897,7 +1903,7 @@ function mergeData(L, R) {
   const ga = ls.stamps["groups:*"] || 0, gb = (rs.stamps || {})["groups:*"] || 0;
   out.groups = gb > ga ? R.groups : L.groups;
   if (Math.max(ga, gb)) stamps["groups:*"] = Math.max(ga, gb);
-  out.sync = { stamps, deleted };
+  out.sync = { stamps, deleted, epoch: (rs.epoch || ls.epoch) };
   return normalize(out);
 }
 
@@ -1910,8 +1916,10 @@ async function syncNow(manual) {
     const remoteText = await (await drive("GET", FILE_URL(syncCfg.fileId))).text();
     const remote = normalize(remoteText.trim() ? JSON.parse(remoteText) : {});
     stampChanges();
-    let merged;
-    if (!syncCfg.firstDone) {
+    let merged, fresh = false;
+    const rEp = remote.sync && remote.sync.epoch;
+    if (syncCfg.firstDone && rEp && rEp !== (data.sync && data.sync.epoch)) { merged = remote; fresh = true; }
+    else if (!syncCfg.firstDone) {
       const rCount = remote.transactions.length;
       if (!data.transactions.length && rCount) merged = remote;
       else if (rCount && !confirm(`The sync file already has ${rCount} transactions.\n\nOK = merge them with the data on this phone.\nCancel = replace the data on this phone with the sync file.`)) merged = remote;
@@ -1924,7 +1932,8 @@ async function syncNow(manual) {
     Object.assign(syncCfg, { firstDone: true, last: Date.now(), signedInOnce: true });
     saveCfg(); pendingChanges = false; syncMsg = "";
     processRecurring(); render();
-    if (manual) toast("Synced");
+    if (fresh) toast("Another device started fresh – this device now has the same data");
+    else if (manual) toast("Synced");
   } catch (e) {
     syncMsg = e.message === "NEED_TAP" ? (pendingChanges ? "Changes waiting – tap ⟳ to sync." : "Tap ⟳ to sync.") : "Sync problem: " + e.message;
     if (manual) toast(e.message === "NEED_TAP" ? "Please tap again" : syncMsg);
@@ -1984,6 +1993,23 @@ $("syPick").onclick = async () => {
 };
 $("sySync").onclick = () => syncNow(true);
 $("syncBtn").onclick = () => syncNow(true);
+$("syFresh").onclick = () => freshStart(true);
+async function freshStart(ask) {
+  if (!syncCfg || !syncCfg.fileId) return;
+  clearTimeout(syncTimer);
+  if (ask && !confirm(`Replace the sync file with the data on this phone (${data.transactions.length} transactions)?\n\nAll other devices will take over exactly this data at their next sync. Entries that exist only on other devices are dropped.`)) return;
+  try {
+    syncBusy = true; renderSync();
+    await getToken(true);
+    data.sync = { stamps: {}, deleted: {}, epoch: uid() };
+    lastSnap = snap(data);
+    localStorage.setItem(KEY, JSON.stringify(data));
+    await drive("PATCH", UPLOAD_URL(syncCfg.fileId), payloadOf(data), "application/json");
+    Object.assign(syncCfg, { firstDone: true, last: Date.now() }); saveCfg(); pendingChanges = false; syncMsg = "";
+    toast("Sync file replaced – other devices update at their next sync");
+  } catch (e) { toast("Didn't work: " + e.message); }
+  finally { syncBusy = false; renderSync(); }
+}
 $("syLogout").onclick = () => {
   if (!confirm("Stop syncing on this phone? The data on this phone and the file in Google Drive both stay.")) return;
   syncCfg = null; saveCfg(); renderSync(); toast("Sync stopped on this phone");
