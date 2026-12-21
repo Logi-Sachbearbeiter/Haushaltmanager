@@ -153,6 +153,10 @@
   .icons { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 8px; }
   .icons button { border: 2px solid transparent; background: var(--bg); border-radius: 10px; font-size: 20px; padding: 6px 0; }
   .icons button.on { border-color: var(--brand); background: var(--brand-soft); }
+  .strow { display: grid; grid-template-columns: 1fr 130px; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .strow .nm { font-weight: 600; } .strow small { display: block; color: var(--muted); font-weight: 400; font-size: 13px; }
+  .strow input { text-align: right; padding: 10px; }
+  .strow .diff { font-size: 13px; font-weight: 600; }
   .labelrow { display: flex; align-items: center; justify-content: space-between; }
   .labelrow .infobtn { width: 26px; height: 26px; font-size: 14px; margin-top: 8px; }
   .h2row { display: flex; align-items: center; justify-content: space-between; }
@@ -310,6 +314,10 @@
       <button class="btn primary" id="transferBtn">⇄ Move money</button>
       <button class="btn ghost" id="addAccBtn">+ Add account</button>
     </div>
+    <div class="actions">
+      <button class="btn ghost" id="stockBtn">🧮 Stocktake – count all accounts</button>
+    </div>
+    <p class="hint" id="stockHint" hidden></p>
     <div class="card">
       <h2>Accounts</h2>
       <div id="accList"></div>
@@ -624,6 +632,22 @@
   </div>
 </div>
 
+<!-- Stocktake: count all accounts and correct the balances -->
+<div class="sheet" id="sheet7">
+  <div class="box">
+    <h3>Stocktake</h3>
+    <p class="hint">Enter the real balance of each account. Differences are booked as “Balance adjustment” (not counted as income or expense). Leave a field empty to skip that account.</p>
+    <label for="stDate">Date of the count</label>
+    <input id="stDate" type="date">
+    <div id="stList"></div>
+    <p class="hint" id="stSum"></p>
+    <div class="row">
+      <button class="btn ghost" id="stCancel">Cancel</button>
+      <button class="btn primary" id="stSave">Save corrections</button>
+    </div>
+  </div>
+</div>
+
 <!-- Category info overview -->
 <div class="sheet" id="sheet5">
   <div class="box">
@@ -933,6 +957,14 @@ const counted = (id) => isVisibleAcc(id) && !acc(id).excluded;
 const touches = (t, id) => t.accountId === id || t.toAccountId === id;
 const defaultOwner = () => (curUser === "family" ? "u1" : curUser);
 
+// Balance on a given day (everything booked up to and including that date).
+function balanceAt(a, date) {
+  return data.transactions.reduce((s, t) => {
+    if (t.date > date) return s;
+    if (t.type === "transfer") return s + (t.toAccountId === a.id ? t.amount : 0) - (t.accountId === a.id ? t.amount : 0);
+    return t.accountId === a.id ? s + (t.type === "in" ? t.amount : -t.amount) : s;
+  }, a.start || 0);
+}
 function balance(a) {
   return data.transactions.reduce((s, t) => {
     if (t.type === "transfer") return s + (t.toAccountId === a.id ? t.amount : 0) - (t.accountId === a.id ? t.amount : 0);
@@ -1156,6 +1188,9 @@ function renderAccounts() {
       <span class="name">${esc(a.name)}<small>${extra}</small></span>
       <span class="val ${b < 0 ? "out" : ""}">${money(b)}</span></button>`;
   }).join("") : `<div class="empty">No accounts yet.</div>`;
+  const counted = list.map((a) => a.counted).filter(Boolean).sort();
+  $("stockHint").hidden = !counted.length;
+  if (counted.length) $("stockHint").textContent = `Last stocktake: ${fmtDate(counted[counted.length - 1])}`;
   $("accTotal").textContent = money(total);
   $("accTotal").className = total < 0 ? "out" : "";
   const transfers = data.transactions.filter((t) => t.type === "transfer" && (isVisibleAcc(t.accountId) || isVisibleAcc(t.toAccountId)))
@@ -1764,6 +1799,49 @@ onClick("tabs", "button", (b) => { sub = b.dataset.sub; if (sub === "summary") c
 onClick("chartArea", "[data-catf]", (b) => { catFilter = b.dataset.catf; sub = "list"; render(); window.scrollTo(0, 0); });
 $("catChip").onclick = () => { catFilter = null; render(); };
 $("txSearch").oninput = () => renderTxList();
+// ---- Stocktake ----
+function drawStock() {
+  const date = $("stDate").value || today();
+  const keep = {}; document.querySelectorAll("#stList input").forEach((i) => (keep[i.dataset.st] = i.value));
+  $("stList").innerHTML = visibleAccounts().map((a) => { const b = balanceAt(a, date);
+    return `<div class="strow"><div class="nm">${esc(a.icon)} ${esc(a.name)}<small>In the app: ${money(b)}${a.counted ? " · last counted " + fmtDate(a.counted) : ""}</small><span class="diff" id="std-${a.id}"></span></div>
+      <input inputmode="decimal" data-st="${a.id}" data-bal="${b}" placeholder="${(b / 100).toFixed(2)}" value="${esc(keep[a.id] || "")}" autocomplete="off"></div>`; }).join("") || `<div class="empty">No accounts.</div>`;
+  stockDiffs();
+}
+function stockDiffs() {
+  let n = 0, net = 0;
+  document.querySelectorAll("#stList input").forEach((i) => {
+    const el = $("std-" + i.dataset.st), raw = i.value.trim();
+    const v = raw ? parseNumber(raw.replace("−", "-")) : null;
+    if (v === null) { el.textContent = raw ? "not a number" : ""; el.className = "diff"; return; }
+    const d = Math.round(v * 100) - Number(i.dataset.bal);
+    el.textContent = d ? `Difference ${d > 0 ? "+" : "−"}${money(Math.abs(d))}` : "✓ matches"; el.className = "diff " + (d > 0 ? "in" : d < 0 ? "out" : "");
+    if (d) { n++; net += d; }
+  });
+  $("stSum").textContent = n ? `${n} account${n === 1 ? "" : "s"} will be corrected (net ${net > 0 ? "+" : "−"}${money(Math.abs(net))}).` : "";
+}
+$("stockBtn").onclick = () => { $("stDate").value = today(); $("stList").innerHTML = ""; drawStock(); $("sheet7").classList.add("open"); };
+$("stDate").onchange = drawStock;
+$("stList").addEventListener("input", stockDiffs);
+$("stCancel").onclick = () => $("sheet7").classList.remove("open");
+$("sheet7").onclick = (e) => { if (e.target === $("sheet7")) $("sheet7").classList.remove("open"); };
+$("stSave").onclick = () => {
+  const date = $("stDate").value || today();
+  ["in", "out"].forEach((k) => { if (!data.categories.some((c) => c.id === "balance-adjust-" + k))
+    data.categories.push({ id: "balance-adjust-" + k, type: k, name: "Balance adjustment", icon: "⚖️", color: "#9ca3af", noStats: true }); });
+  let n = 0, bad = false;
+  document.querySelectorAll("#stList input").forEach((i) => {
+    const raw = i.value.trim(); if (!raw) return;
+    const v = parseNumber(raw.replace("−", "-")); if (v === null) { bad = true; return; }
+    const a = data.accounts.find((x) => x.id === i.dataset.st); if (!a) return;
+    const d = Math.round(v * 100) - balanceAt(a, date);
+    a.counted = date;
+    if (d) { data.transactions.push({ id: uid(), type: d > 0 ? "in" : "out", amount: Math.abs(d), categoryId: "balance-adjust-" + (d > 0 ? "in" : "out"), accountId: a.id, date, note: "Stocktake" }); n++; }
+  });
+  if (bad) { toast("Please check the fields marked “not a number”"); return; }
+  save(); $("sheet7").classList.remove("open"); render();
+  toast(n ? `${n} account${n === 1 ? "" : "s"} corrected` : "All counted accounts match");
+};
 $("fInfo").onclick = () => { const x = document.activeElement; if (x && x.blur) x.blur(); $("infoBtn").onclick(); };
 // Hide the keyboard as soon as the user starts scrolling (drag of more than a few pixels).
 let touchY = null;
@@ -2121,7 +2199,7 @@ window.addEventListener("online", () => syncNow(false));
 // ================= Phone back button =================
 // While the app is not on its start screen, one extra history entry is kept, so the back button
 // steps back inside the app (close a form, the menu, a sub page ...) instead of closing it.
-const SHEETS = ["sheet5", "sheet6", "sheet4", "sheet3", "sheet2", "sheet"];
+const SHEETS = ["sheet5", "sheet7", "sheet6", "sheet4", "sheet3", "sheet2", "sheet"];
 const openSheet = () => SHEETS.find((id) => $(id).classList.contains("open"));
 const atRoot = () => !openSheet() && !$("side").classList.contains("open") && view === "overview" && sub === "summary" && !catFilter;
 let guard = false, skipPop = false;
