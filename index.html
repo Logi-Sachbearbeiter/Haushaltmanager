@@ -1761,6 +1761,15 @@ onClick("tabs", "button", (b) => { sub = b.dataset.sub; if (sub === "summary") c
 onClick("chartArea", "[data-catf]", (b) => { catFilter = b.dataset.catf; sub = "list"; render(); window.scrollTo(0, 0); });
 $("catChip").onclick = () => { catFilter = null; render(); };
 $("txSearch").oninput = () => renderTxList();
+// Hide the keyboard as soon as the user starts scrolling (drag of more than a few pixels).
+let touchY = null;
+document.addEventListener("touchstart", (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+document.addEventListener("touchmove", (e) => {
+  if (touchY === null || Math.abs(e.touches[0].clientY - touchY) < 12) return;
+  touchY = null;
+  const a = document.activeElement;
+  if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA") && !["date", "color", "checkbox", "radio"].includes(a.type)) a.blur();
+}, { passive: true });
 onClick("fTags", "[data-tag]", (b) => {
   const tag = b.dataset.tag, note = $("fNote").value;
   $("fNote").value = hasTag(note, tag)
