@@ -154,6 +154,8 @@
   .icons button { border: 2px solid transparent; background: var(--bg); border-radius: 10px; font-size: 20px; padding: 6px 0; }
   .icons button.on { border-color: var(--brand); background: var(--brand-soft); }
   .labelrow { display: flex; align-items: center; justify-content: space-between; }
+  #sheet5.peek .row { display: none; }
+  #fInfo { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .labelrow .infobtn { width: 26px; height: 26px; font-size: 14px; margin-top: 8px; }
   .h2row { display: flex; align-items: center; justify-content: space-between; }
   .h2row h2 { margin-bottom: 8px; }
@@ -1764,7 +1766,16 @@ onClick("tabs", "button", (b) => { sub = b.dataset.sub; if (sub === "summary") c
 onClick("chartArea", "[data-catf]", (b) => { catFilter = b.dataset.catf; sub = "list"; render(); window.scrollTo(0, 0); });
 $("catChip").onclick = () => { catFilter = null; render(); };
 $("txSearch").oninput = () => renderTxList();
-$("fInfo").onclick = () => $("infoBtn").onclick();
+// In the transaction form the info overview shows only while the button is held down.
+$("fInfo").addEventListener("pointerdown", (e) => {
+  e.preventDefault(); $("fInfo").setPointerCapture(e.pointerId);
+  const a = document.activeElement; if (a && a.blur) a.blur();
+  $("infoBtn").onclick(); $("sheet5").classList.add("peek");
+});
+["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => $("fInfo").addEventListener(ev, () => {
+  if ($("sheet5").classList.contains("peek")) $("sheet5").classList.remove("open", "peek");
+}));
+$("fInfo").addEventListener("contextmenu", (e) => e.preventDefault());
 // Hide the keyboard as soon as the user starts scrolling (drag of more than a few pixels).
 let touchY = null;
 document.addEventListener("touchstart", (e) => { touchY = e.touches[0].clientY; }, { passive: true });
