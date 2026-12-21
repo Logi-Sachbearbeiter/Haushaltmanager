@@ -153,6 +153,8 @@
   .icons { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-top: 8px; }
   .icons button { border: 2px solid transparent; background: var(--bg); border-radius: 10px; font-size: 20px; padding: 6px 0; }
   .icons button.on { border-color: var(--brand); background: var(--brand-soft); }
+  .labelrow { display: flex; align-items: center; justify-content: space-between; }
+  .labelrow .infobtn { width: 26px; height: 26px; font-size: 14px; margin-top: 8px; }
   .h2row { display: flex; align-items: center; justify-content: space-between; }
   .h2row h2 { margin-bottom: 8px; }
   .infobtn { border: 1px solid var(--brand); color: var(--brand); background: none; border-radius: 99px; width: 30px; height: 30px; font-weight: 700; font-family: Georgia, serif; font-size: 16px; }
@@ -472,7 +474,7 @@
     </div>
     <label for="fAmount">Amount in €</label>
     <input id="fAmount" class="amount" inputmode="decimal" placeholder="0.00" autocomplete="off">
-    <div id="fCatWrap"><label>Category</label><div class="cats" id="fCats"></div></div>
+    <div id="fCatWrap"><div class="labelrow"><label>Category</label><button type="button" class="infobtn" id="fInfo" aria-label="What goes where">i</button></div><div class="cats" id="fCats"></div></div>
     <label for="fAcc" id="fAccLabel">Account</label>
     <select id="fAcc"></select>
     <div id="fToWrap"><label for="fTo">To account</label><select id="fTo"></select></div>
@@ -1492,6 +1494,7 @@ function drawFormType() {
   $("fCatWrap").hidden = tr; $("fToWrap").hidden = !tr;
   $("fAccLabel").textContent = tr ? "From account" : "Account";
   if (!tr) fCat = drawCats("fCats", fType, fCat);
+  $("fInfo").hidden = fType !== "out";
   drawTags();
 }
 // Hashtag buttons of the chosen category; tapping adds or removes "#tag" in the note.
@@ -1761,6 +1764,7 @@ onClick("tabs", "button", (b) => { sub = b.dataset.sub; if (sub === "summary") c
 onClick("chartArea", "[data-catf]", (b) => { catFilter = b.dataset.catf; sub = "list"; render(); window.scrollTo(0, 0); });
 $("catChip").onclick = () => { catFilter = null; render(); };
 $("txSearch").oninput = () => renderTxList();
+$("fInfo").onclick = () => $("infoBtn").onclick();
 // Hide the keyboard as soon as the user starts scrolling (drag of more than a few pixels).
 let touchY = null;
 document.addEventListener("touchstart", (e) => { touchY = e.touches[0].clientY; }, { passive: true });
