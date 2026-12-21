@@ -237,6 +237,11 @@
   .reading span:first-child { flex: 1; }
   .reading small { color: var(--muted); }
   .reading button { border: 0; background: none; color: var(--out); font-size: 18px; padding: 0 4px; }
+  .ubars { display: flex; align-items: flex-end; gap: 4px; height: 70px; margin-top: 12px; }
+  .ubars div { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+  .ubars i { display: block; width: 100%; max-width: 22px; background: var(--brand); border-radius: 4px 4px 0 0; min-height: 2px; }
+  .ubars i.empty { background: var(--line); }
+  .ubars span { font-size: 10px; color: var(--muted); margin-top: 3px; }
   .addreading { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
   .addreading button { height: 46px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--brand); color: #fff; font-weight: 600; font-size: 20px; }
 </style>
@@ -333,7 +338,7 @@
   <section id="view-energy" hidden>
     <div id="meterList"></div>
     <button class="linkbtn" id="addMeterBtn">+ Add meter or contract</button>
-    <p class="hint" style="padding:8px 4px 0">Enter the meter reading now and then. The app works out the consumption between readings. Tap a meter to add readings or change the contract details.</p>
+    <p class="hint" style="padding:8px 4px 0">Tap a meter to enter the usage per month (e.g. from the bill or the provider's app) or meter readings, and to change the contract details.</p>
   </section>
 
   <!-- 4 Recurring payments -->
@@ -558,8 +563,15 @@
     </div>
     <label for="mNote">Notes (optional)</label>
     <input id="mNote" placeholder="e.g. contract number, notice period" autocomplete="off">
+    <label>Usage per month</label>
+    <div class="addreading">
+      <div><input id="uMonth" type="month" aria-label="Month"></div>
+      <div><input id="uValue" inputmode="decimal" placeholder="Usage" aria-label="Usage" autocomplete="off"></div>
+      <button id="uAdd" aria-label="Add monthly usage">+</button>
+    </div>
+    <div class="readings" id="mUsage"></div>
     <div id="mReadWrap">
-      <label>Meter readings</label>
+      <label>Meter readings (optional)</label>
       <div class="addreading">
         <div><input id="rDate" type="date" aria-label="Reading date"></div>
         <div><input id="rValue" inputmode="decimal" placeholder="Reading" aria-label="Reading" autocomplete="off"></div>
@@ -859,7 +871,7 @@ function normalize(d) {
   if (!Array.isArray(d.accounts) || !d.accounts.length) d.accounts = structuredClone(DEFAULT.accounts);
   d.accounts.forEach((a) => { if (a.owner !== "u1" && a.owner !== "u2") a.owner = "u1"; });
   if (!Array.isArray(d.meters)) d.meters = structuredClone(DEFAULT.meters);
-  d.meters.forEach((m) => { if (!Array.isArray(m.readings)) m.readings = []; if (m.owner !== "u2") m.owner = "u1"; });
+  d.meters.forEach((m) => { if (!Array.isArray(m.readings)) m.readings = []; if (!Array.isArray(m.usage)) m.usage = []; if (m.owner !== "u2") m.owner = "u1"; });
   if (!Array.isArray(d.recurring)) d.recurring = [];
   if (!Array.isArray(d.groups)) d.groups = structuredClone(DEFAULT_GROUPS);
   // Give expense categories a group (and description) if they don't have one yet.
@@ -1219,9 +1231,32 @@ function cancelNotice(m) {
   if (d < 0) return `<div class="notice">Earliest cancellation date was ${fmtDate(m.cancelDate)}.</div>`;
   return `<div class="${d <= 60 ? "notice warn" : "notice"}">Earliest cancellation: <b>${fmtDate(m.cancelDate)}</b> (in ${d} day${d === 1 ? "" : "s"})</div>`;
 }
+const monthKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+const monthName = (k, opt) => new Intl.DateTimeFormat(LOCALE, opt || { month: "short", year: "numeric" }).format(new Date(+k.slice(0, 4), +k.slice(5) - 1, 1));
+// Card for a meter with monthly usage: last 12 months as bars plus totals.
+function usageCard(m) {
+  const u = esc(m.unit || ""), by = {}; (m.usage || []).forEach((x) => (by[x.month] = x.value));
+  const last = [...m.usage].sort((a, b) => b.month.localeCompare(a.month))[0];
+  const end = new Date(+last.month.slice(0, 4), +last.month.slice(5) - 1, 1);
+  const months = []; for (let i = 11; i >= 0; i--) months.push(monthKey(new Date(end.getFullYear(), end.getMonth() - i, 1)));
+  const vals = months.map((k) => by[k]), have = vals.filter((v) => v !== undefined);
+  const sum = have.reduce((a, v) => a + v, 0), avg = sum / have.length, max = Math.max(...have, 0.0001);
+  const f = (v) => num.format(Math.round(v * 10) / 10) + " " + u;
+  const bars = months.map((k, i) => `<div title="${esc(monthName(k))}: ${vals[i] === undefined ? "no value" : f(vals[i])}"><i class="${vals[i] === undefined ? "empty" : ""}" style="height:${vals[i] === undefined ? 2 : Math.max(3, Math.round(vals[i] / max * 56))}px"></i><span>${esc(monthName(k, { month: "narrow" }))}</span></div>`).join("");
+  const cost = m.price ? `<div class="notice">Cost ≈ ${money(Math.round(avg * m.price))} per month (average)</div>` : "";
+  return { stats: `<div class="stats">
+        <div><small>${esc(monthName(last.month))}</small><b>${f(last.value)}</b></div>
+        <div><small>Per month (avg)</small><b>${f(avg)}</b></div>
+        <div><small>${have.length === 12 ? "Last 12 months" : `${have.length} month${have.length === 1 ? "" : "s"}`}</small><b>${f(sum)}</b></div>
+      </div><div class="ubars">${bars}</div>`, cost, sub: `Last entry: ${esc(monthName(last.month, { month: "long", year: "numeric" }))}` };
+}
 function renderEnergy() {
   const list = data.meters.filter((m) => inScope(m.owner));
   $("meterList").innerHTML = list.length ? list.map((m) => {
+    if (m.usage && m.usage.length) { const c = usageCard(m);
+      return `<button class="card meter" data-meter="${m.id}">
+      <div class="head"><span class="ic">${esc(m.icon || "⚡")}</span><span class="name">${esc(m.name)}<small>${[curUser === "family" ? esc(userName(m.owner)) : "", esc(m.provider || ""), c.sub].filter(Boolean).join(" · ")}</small></span></div>
+      ${c.stats}${c.cost}${cancelNotice(m)}</button>`; }
     const s = meterStats(m), u = esc(m.unit || "");
     const subline = [curUser === "family" ? esc(userName(m.owner)) : "", esc(m.provider || ""),
       s.last ? `Last reading ${num.format(s.last.value)} ${u} on ${fmtDate(s.last.date)}` : "No readings yet"].filter(Boolean).join(" · ");
@@ -1641,10 +1676,18 @@ function openMeter(m) {
   $("mPrice").value = mEdit.price ? String(mEdit.price / 100) : "";
   $("mNote").value = mEdit.note || "";
   $("rDate").value = today(); $("rValue").value = "";
+  if (!Array.isArray(mEdit.usage)) mEdit.usage = [];
+  const pm = new Date(); pm.setDate(1); pm.setMonth(pm.getMonth() - 1); $("uMonth").value = monthKey(pm); $("uValue").value = "";
+  drawUsage();
   $("mDelRow").hidden = !m;
   drawIcons("mIcons", METER_ICONS, mEdit.icon);
   drawReadings();
   $("sheet3").classList.add("open");
+}
+function drawUsage() {
+  const u = esc($("mUnit").value || "");
+  const r = [...mEdit.usage].sort((a, b) => b.month.localeCompare(a.month));
+  $("mUsage").innerHTML = r.length ? r.map((x) => `<div class="reading"><span>${esc(monthName(x.month, { month: "long", year: "numeric" }))}</span><span>${num.format(x.value)} ${u}</span><button data-delu="${x.id}" aria-label="Delete">×</button></div>`).join("") : `<div class="hint">No monthly values yet.</div>`;
 }
 function drawReadings() {
   const r = [...mEdit.readings].sort((a, b) => b.date.localeCompare(a.date));
@@ -1906,8 +1949,19 @@ $("rAdd").onclick = () => {
   $("rValue").value = ""; drawReadings();
   toast("Reading added – tap Save to keep it");
 };
+$("uAdd").onclick = () => {
+  const mo = $("uMonth").value, v = parseNumber($("uValue").value);
+  if (!/^\d{4}-\d{2}$/.test(mo)) { toast("Please choose a month"); return; }
+  if (v === null || v < 0) { toast("Please enter the usage"); return; }
+  const ex = mEdit.usage.find((x) => x.month === mo);
+  if (ex) ex.value = v; else mEdit.usage.push({ id: uid(), month: mo, value: v });
+  $("uValue").value = "";
+  const [y, mm] = mo.split("-").map(Number); $("uMonth").value = monthKey(new Date(y, mm - 2, 1)); // next field: month before
+  drawUsage(); toast((ex ? "Updated" : "Added") + " – tap Save to keep it");
+};
+onClick("mUsage", "[data-delu]", (b) => { mEdit.usage = mEdit.usage.filter((x) => x.id !== b.dataset.delu); drawUsage(); });
 onClick("mReadings", "[data-delr]", (b) => { mEdit.readings = mEdit.readings.filter((x) => x.id !== b.dataset.delr); drawReadings(); });
-$("mUnit").oninput = drawReadings;
+$("mUnit").oninput = () => { drawReadings(); drawUsage(); };
 $("mCancelBtn").onclick = () => $("sheet3").classList.remove("open");
 $("sheet3").onclick = (e) => { if (e.target === $("sheet3")) $("sheet3").classList.remove("open"); };
 $("mSave").onclick = saveMeter;
