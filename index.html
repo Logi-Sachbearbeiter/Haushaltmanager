@@ -13,10 +13,17 @@
     --bg: #f4f6f5; --card: #ffffff; --text: #1c2523; --muted: #6b7774;
     --brand: #0f766e; --brand-soft: #d7efec; --in: #15803d; --out: #c2410c; --warn: #b45309;
     --line: #e3e8e6; --radius: 16px; --side: 250px;
+    --head: #0f766e; --on-brand: #fff;
   }
+  /* Every profile has its own colours: green (standard), magenta, and grey for the household */
+  :root[data-theme="magenta"] { --bg: #fbe9f3; --muted: #7d6473; --brand: #b0206f; --brand-soft: #f9d5e7; --line: #f0dbe6; --head: #b0206f; }
+  :root[data-theme="grey"] { --bg: #e9eaeb; --text: #1d1f21; --muted: #64696e; --brand: #3d4247; --brand-soft: #dfe1e3; --line: #dfe1e3; --head: #3d4247; }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #111716; --card: #1b2321; --text: #e8eeec; --muted: #94a3a0;
-      --brand: #2dd4bf; --brand-soft: #173a36; --in: #4ade80; --out: #fb923c; --warn: #fbbf24; --line: #2a3533; }
+      --brand: #2dd4bf; --brand-soft: #173a36; --in: #4ade80; --out: #fb923c; --warn: #fbbf24; --line: #2a3533;
+      --head: #0f3d38; --on-brand: #0b1f1c; }
+    :root[data-theme="magenta"] { --bg: #1d0f18; --card: #2a1823; --text: #f5e9f0; --muted: #b897a9; --brand: #f472b6; --brand-soft: #4a1f37; --line: #42293a; --head: #7a1650; --on-brand: #2a0a1c; }
+    :root[data-theme="grey"] { --bg: #121314; --card: #1e2022; --text: #ececed; --muted: #9da2a7; --brand: #c9cdd1; --brand-soft: #33373a; --line: #303336; --head: #2b2e31; --on-brand: #17191a; }
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
@@ -25,16 +32,15 @@
   body.has-tabs { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 
   /* Header */
-  header { background: var(--brand); color: #fff; padding: calc(10px + env(safe-area-inset-top)) 12px 12px; position: sticky; top: 0; z-index: 4; }
-  @media (prefers-color-scheme: dark) { header { background: #0f3d38; } }
+  header { background: var(--head); color: #fff; padding: calc(10px + env(safe-area-inset-top)) 12px 12px; position: sticky; top: 0; z-index: 4; }
   .topbar { display: flex; align-items: center; gap: 10px; }
   .topbar h1 { margin: 0; font-size: 19px; font-weight: 650; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .topbar select { width: auto; padding: 7px 10px; border-radius: 10px; border: 0; font-weight: 600; font-size: 15px;
-    background: rgba(255,255,255,.95); color: #0f3d38; }
+    background: rgba(255,255,255,.95); color: #1c2523; }
   .periods { display: flex; gap: 6px; margin-top: 12px; }
   .periods button { flex: 1; border: 0; border-radius: 10px; padding: 8px 2px; font-size: 13px; font-weight: 600;
     background: rgba(255,255,255,.15); color: #fff; }
-  .periods button.on { background: #fff; color: #0f766e; }
+  .periods button.on { background: #fff; color: #1c2523; }
   .month { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; min-height: 36px; }
   .month button { background: rgba(255,255,255,.18); color: #fff; border: 0; border-radius: 10px; width: 40px; height: 36px; font-size: 20px; }
   .month button:disabled { visibility: hidden; }
@@ -95,12 +101,10 @@
   .tabs { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line);
     display: flex; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); gap: 8px; z-index: 5; }
   .tabs button { flex: 1; border: 0; border-radius: 12px; padding: 12px; font-size: 15px; font-weight: 600; background: var(--bg); color: var(--muted); }
-  .tabs button.on { background: var(--brand); color: #fff; }
-  @media (prefers-color-scheme: dark) { .tabs button.on { color: #0b1f1c; } }
+  .tabs button.on { background: var(--brand); color: var(--on-brand); }
   .fab { position: fixed; right: 18px; bottom: calc(24px + env(safe-area-inset-bottom)); width: 60px; height: 60px;
-    border-radius: 50%; border: 0; background: var(--brand); color: #fff; font-size: 32px; line-height: 1; box-shadow: 0 4px 12px rgba(0,0,0,.25); z-index: 6; }
+    border-radius: 50%; border: 0; background: var(--brand); color: var(--on-brand); font-size: 32px; line-height: 1; box-shadow: 0 4px 12px rgba(0,0,0,.25); z-index: 6; }
   body.has-tabs .fab { bottom: calc(86px + env(safe-area-inset-bottom)); }
-  @media (prefers-color-scheme: dark) { .fab { color: #0b1f1c; } }
 
   /* Sheets (forms) */
   .sheet { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; align-items: flex-end; z-index: 10; }
@@ -121,8 +125,7 @@
   .row { display: flex; gap: 10px; margin-top: 18px; }
   .btn { flex: 1; padding: 14px; border-radius: 12px; border: 0; font-size: 16px; font-weight: 600; }
   .btn.small { flex: none; padding: 8px 14px; font-size: 14px; }
-  .btn.primary { background: var(--brand); color: #fff; }
-  @media (prefers-color-scheme: dark) { .btn.primary { color: #0b1f1c; } }
+  .btn.primary { background: var(--brand); color: var(--on-brand); }
   .btn.ghost { background: var(--bg); color: var(--text); }
   .btn.danger { background: transparent; color: var(--out); border: 1px solid var(--out); }
   .setting { display: flex; align-items: center; gap: 10px; padding: 10px 0; border: 0; border-top: 1px solid var(--line);
@@ -197,7 +200,7 @@
   .tagrow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .tagrow:empty { display: none; }
   .tagrow button { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 99px; padding: 7px 14px; font-size: 14px; font-weight: 600; }
-  .tagrow button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .tagrow button.on { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
   .chip { display: inline-flex; align-items: center; gap: 8px; background: var(--brand-soft); color: var(--text); border: 0; border-radius: 99px; padding: 8px 14px; font-size: 14px; font-weight: 600; margin-bottom: 10px; }
   .legend li { cursor: pointer; }
   .syncbtn { font-size: 22px; padding: 2px 4px; }
@@ -213,10 +216,32 @@
   .scrollx { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; }
   .chart-title { font-size: 16px; font-weight: 650; margin: 0 0 4px; }
   .chart-sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  .chart-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .fullbtn { flex: none; width: 38px; height: 38px; margin: -6px -6px 0 0; border: 0; border-radius: 10px; background: var(--bg); color: var(--text); display: grid; place-items: center; }
+  .fullbtn svg { width: 18px; height: 18px; }
+  .chg { font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--muted); }
+  .chg.good { color: var(--in); } .chg.bad { color: var(--out); }
+  .kpi .chg { display: block; margin-top: 4px; font-size: 13px; }
+  .pick { min-height: 20px; margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+  .pick b { color: var(--text); }
+  [data-pick] { cursor: pointer; }
+  /* Full screen chart; turned by 90 degrees where the phone can't switch to landscape by itself (iPhone) */
+  .full { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100dvh; background: var(--card); color: var(--text); z-index: 15; display: none; flex-direction: column;
+    padding: calc(8px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left)); }
+  .full.open { display: flex; }
+  .full.turned { width: 100vh; width: 100dvh; height: 100vw; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg);
+    padding: calc(8px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left)) calc(14px + env(safe-area-inset-top)); }
+  .full .chart-head { align-items: center; margin-bottom: 4px; }
+  .full .chart-title { margin: 0; }
+  .full .fullbtn { margin: 0; font-size: 18px; }
+  .full .body { flex: 1; min-height: 0; overflow: auto; }
+  .full .scrollx { margin: 0; }
+  .full .bar-row { grid-template-columns: 170px 1fr 130px; }
+  body.noscroll { overflow: hidden; }
   .legend-inline { display: flex; gap: 16px; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
   .legend-inline span { display: inline-flex; align-items: center; gap: 6px; }
   svg text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  .bar-row { display: grid; grid-template-columns: 130px 1fr 88px; align-items: center; gap: 10px; padding: 6px 0; font-size: 14px; }
+  .bar-row { display: grid; grid-template-columns: 124px 1fr 96px; align-items: center; gap: 10px; padding: 6px 0; font-size: 14px; }
   .bar-row .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bar-row .track { height: 14px; background: var(--bg); border-radius: 4px; overflow: hidden; }
   .bar-row .fill { height: 100%; border-radius: 0 4px 4px 0; }
@@ -245,7 +270,7 @@
   .ubars i.empty { background: var(--line); }
   .ubars span { font-size: 10px; color: var(--muted); margin-top: 3px; }
   .addreading { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; }
-  .addreading button { height: 46px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--brand); color: #fff; font-weight: 600; font-size: 20px; }
+  .addreading button { height: 46px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--brand); color: var(--on-brand); font-weight: 600; font-size: 20px; }
 </style>
 </head>
 <body>
@@ -284,6 +309,17 @@
     </div>
     <div class="custom" id="customBox" hidden>
       <input type="date" id="cFrom" aria-label="From"><span>to</span><input type="date" id="cTo" aria-label="To">
+    </div>
+  </div>
+  <div id="statBox" hidden>
+    <div class="periods" id="statModes">
+      <button data-m="year" class="on">Per year</button>
+      <button data-m="month">Per month</button>
+    </div>
+    <div class="month">
+      <button id="prevY" aria-label="Previous year">‹</button>
+      <span id="statLabel"></span>
+      <button id="nextY" aria-label="Next year">›</button>
     </div>
   </div>
 </header>
@@ -364,29 +400,31 @@
   <section id="view-statistics" hidden>
     <div class="filter"><select id="accFilter3" aria-label="Account"></select></div>
     <div class="kpis" id="kpis"></div>
+    <p class="hint" id="statNote" style="padding:0 4px;margin-top:0"></p>
     <p class="hint ratenote" hidden></p>
     <div class="card">
-      <p class="chart-title">Cash flow</p>
+      <div class="chart-head"><p class="chart-title">Cash flow</p><button class="fullbtn" data-full="sankey" aria-label="Cash flow: full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg></button></div>
       <p class="chart-sub">Income on the left, spending by group and category on the right. Swipe sideways if it doesn't fit.</p>
-      <div class="scrollx" id="sankey"></div>
+      <div id="sankey"></div>
     </div>
     <div class="card">
-      <p class="chart-title">Expenses by group</p>
-      <p class="chart-sub">Share of all expenses in this period</p>
+      <div class="chart-head"><p class="chart-title">Expenses by group</p><button class="fullbtn" data-full="groupBars" aria-label="Expenses by group: full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg></button></div>
+      <p class="chart-sub">Share of all expenses and change from the year before</p>
       <div id="groupBars"></div>
     </div>
     <div class="card">
-      <p class="chart-title">Income and expenses per month</p>
-      <div class="legend-inline"><span><i class="swatch" style="background:var(--in)"></i>Income</span><span><i class="swatch" style="background:var(--out)"></i>Expenses</span></div>
+      <div class="chart-head"><p class="chart-title">Income and expenses by month</p><button class="fullbtn" data-full="monthBars" aria-label="Income and expenses by month: full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg></button></div>
+      <p class="chart-sub">Below each month: change from the same month of the year before. Tap a month for the amounts.</p>
       <div id="monthBars"></div>
     </div>
     <div class="card">
-      <p class="chart-title">Net worth</p>
-      <p class="chart-sub">Balance of all counted accounts at the end of each month</p>
+      <div class="chart-head"><p class="chart-title">Net worth</p><button class="fullbtn" data-full="netLine" aria-label="Net worth: full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg></button></div>
+      <p class="chart-sub">Balance of all counted accounts at the end of each quarter, with the change from a year earlier. Older quarters are further left.</p>
       <div id="netLine"></div>
     </div>
     <div class="card">
-      <p class="chart-title">Top expense categories</p>
+      <div class="chart-head"><p class="chart-title">Top expense categories</p><button class="fullbtn" data-full="topCats" aria-label="Top expense categories: full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg></button></div>
+      <p class="chart-sub">Share of all expenses and change from the year before</p>
       <div id="topCats"></div>
     </div>
     <p class="hint" style="padding:0 4px">More statistics can be added here step by step.</p>
@@ -680,6 +718,11 @@
   </div>
 </div>
 
+<div class="full" id="full" role="dialog" aria-modal="true" aria-labelledby="fullTitle">
+  <div class="chart-head"><p class="chart-title" id="fullTitle"></p><button class="fullbtn" id="fullClose" aria-label="Close full screen">✕</button></div>
+  <div class="body" id="fullBody"></div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -935,6 +978,8 @@ const LOCALE = "en-IE"; // English with euro formatting (€1,234.56)
 const moneyFmts = {};
 const money = (cents, cur = "EUR") => (moneyFmts[cur] || (moneyFmts[cur] = new Intl.NumberFormat(LOCALE, { style: "currency", currency: cur })))
   .format((Math.round(cents) + 0) / 100); // "+ 0" turns -0 into 0
+const euroFmt = new Intl.NumberFormat(LOCALE, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+const euro = (cents) => euroFmt.format(Math.round(cents / 100) + 0); // whole euros, used in the statistics
 const num = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 });
 const monthFmt = new Intl.DateTimeFormat(LOCALE, { month: "long", year: "numeric" });
 const shortFmt = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", year: "numeric" });
@@ -1070,6 +1115,18 @@ function delta(t, id) {
 const balanceAt = (a, date) => data.transactions.reduce((s, t) => (t.date > date ? s : s + delta(t, a.id)), a.start || 0);
 const balance = (a) => data.transactions.reduce((s, t) => s + delta(t, a.id), a.start || 0);
 
+// Colours of the chosen profile. The profile named Naya is magenta (without such a name: the second user), the other one green.
+function profileTheme() {
+  if (curUser === "family") return "grey";
+  const named = data.users.find((u) => /naya/i.test(u.name));
+  return curUser === (named ? named.id : "u2") ? "magenta" : "green";
+}
+function applyTheme() {
+  const root = document.documentElement;
+  root.dataset.theme = profileTheme();
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue("--head").trim();
+}
+
 // ================= Periods =================
 let period = "month";               // "month" | "ytd" | "12m" | "custom"
 let cur = new Date(); cur.setDate(1); // selected month
@@ -1146,10 +1203,12 @@ const TITLES = { overview: "Overview", accounts: "Accounts", energy: "Energy", r
 function render() {
   $("userSel").innerHTML = data.users.map((u) => `<option value="${u.id}">${esc(u.name)}</option>`).join("") + `<option value="family">Household</option>`;
   $("userSel").value = curUser;
+  applyTheme();
   $("viewTitle").textContent = TITLES[view];
   document.querySelectorAll("#side [data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === view));
   Object.keys(TITLES).forEach((k) => ($("view-" + k).hidden = k !== view));
-  $("periodBox").hidden = view !== "overview" && view !== "statistics";
+  $("periodBox").hidden = view !== "overview";
+  $("statBox").hidden = view !== "statistics";
   $("tabs").hidden = view !== "overview";
   document.body.classList.toggle("has-tabs", view === "overview");
   $("fab").hidden = view !== "overview";
@@ -1398,81 +1457,123 @@ function renderRecurring() {
 }
 
 // ================= Statistics =================
-// Months (YYYY-MM) covered by the selected period; at least the last 12 months for the monthly charts.
-function statMonths() {
-  const { from, to } = range();
-  let start = from.slice(0, 7);
-  const end = to.slice(0, 7);
-  const t = parseIso(to);
-  const min = iso(new Date(t.getFullYear(), t.getMonth() - 11, 1)).slice(0, 7);
-  if (start > min) start = min;
-  const out = [];
-  let d = parseIso(start + "-01");
-  while (iso(d).slice(0, 7) <= end) { out.push(iso(d).slice(0, 7)); d = new Date(d.getFullYear(), d.getMonth() + 1, 1); }
-  return out;
-}
-const statTx = (list) => list.filter((t) => t.type !== "transfer" && !cat(t.categoryId).noStats && (accFilter !== "all" || counted(t.accountId)));
-const scopeTx = (t) => (accFilter === "all" ? counted(t.accountId) : t.accountId === accFilter);
+// The statistics always cover one calendar year (the current one up to today) and compare it with the same days of the year before.
+let statMode = "year"; // "year" = totals of the year, "month" = the same figures as an average per month
+let statBack = 0;      // years back from the current one
+let fullKey = null;    // chart shown full screen
+let stats = null;      // figures of the last renderStats()
+
+const statTx = (list) => list.filter((t) => t.type !== "transfer" && !cat(t.categoryId).noStats && (accFilter === "all" ? counted(t.accountId) : t.accountId === accFilter));
 const mFmt = new Intl.DateTimeFormat(LOCALE, { month: "short" });
-const mFmtY = new Intl.DateTimeFormat(LOCALE, { month: "short", year: "2-digit" });
+// The same day one year earlier (29 February -> 28 February).
+const yearBefore = (date) => { const y = +date.slice(0, 4) - 1; return `${y}${date.slice(5) === "02-29" ? "-02-28" : date.slice(4)}`; };
+
+// Change from the year before in percent; null if there is nothing to compare with.
+const change = (now, before) => (before > 0 ? Math.round(((now - before) / before) * 100) : null);
+const pctText = (p) => (p === null ? "" : p === 0 ? "±0%" : `${p > 0 ? "▲" : "▼"} ${Math.abs(p) > 999 ? ">999" : Math.abs(p)}%`);
+// up = "good" (income, net worth) or "bad" (expenses): decides the colour.
+const tone = (p, up) => (!p ? "" : (p > 0) === (up === "good") ? "good" : "bad");
+const toneFill = (p, up) => ({ good: "var(--in)", bad: "var(--out)" }[tone(p, up)] || "var(--muted)");
+const chg = (now, before, up) => { const p = change(now, before); return p === null ? `<span class="chg">${now > 0 && !before ? "new" : "–"}</span>` : `<span class="chg ${tone(p, up)}">${pctText(p)}</span>`; };
+
+function statRange() {
+  const now = today(), y = +now.slice(0, 4) - statBack;
+  const from = `${y}-01-01`, to = statBack ? `${y}-12-31` : now;
+  // Months that have passed; the current one counts by its days. At least one, so that the first days of January aren't blown up.
+  const d = parseIso(to), days = new Date(y, d.getMonth() + 1, 0).getDate();
+  return { y, from, to, months: Math.max(1, d.getMonth() + d.getDate() / days), pFrom: `${y - 1}-01-01`, pTo: statBack ? `${y - 1}-12-31` : yearBefore(to) };
+}
 
 function renderStats() {
-  const tx = statTx(periodTx());
-  const inc = tx.filter((t) => t.type === "in"), out = tx.filter((t) => t.type === "out");
-  const sumIn = sumEur(inc), sumOut = sumEur(out);
-  const { from, to } = range();
-  const months = period === "month" ? 1 : Math.max(1, (daysBetween(from, to) + 1) / 30.44);
-  const rate = sumIn ? Math.round(((sumIn - sumOut) / sumIn) * 100) : null;
-  $("kpis").innerHTML = `
-    <div class="kpi"><small>Income</small><b class="in">${money(sumIn)}</b></div>
-    <div class="kpi"><small>Expenses</small><b class="out">${money(sumOut)}</b></div>
-    <div class="kpi"><small>Left over / saved</small><b>${money(sumIn - sumOut)}</b></div>
-    <div class="kpi"><small>Savings rate</small><b>${rate === null ? "–" : rate + "%"}</b></div>
-    <div class="kpi"><small>Avg. expenses per month</small><b>${money(Math.round(sumOut / months))}</b></div>
-    <div class="kpi"><small>Avg. income per month</small><b>${money(Math.round(sumIn / months))}</b></div>`;
-  renderSankey(inc, out, sumIn, sumOut);
-  renderGroupBars(out, sumOut);
-  renderMonthBars();
-  renderNetLine();
-  renderTopCats(out, sumOut);
+  const r = statRange(), all = statTx(data.transactions);
+  const div = statMode === "month" ? r.months : 1;
+  const part = (from, to, type) => all.filter((t) => t.type === type && t.date >= from && t.date <= to);
+  const sum = (list) => sumEur(list) / div;
+  const catSums = (list) => { const m = sumBy(list, (t) => t.categoryId); m.forEach((v, k) => m.set(k, v / div)); return m; };
+  const inc = part(r.from, r.to, "in"), out = part(r.from, r.to, "out"), pInc = part(r.pFrom, r.pTo, "in"), pOut = part(r.pFrom, r.pTo, "out");
+  stats = { r, all, inc: catSums(inc), out: catSums(out), pInc: catSums(pInc), pOut: catSums(pOut),
+    sumIn: sum(inc), sumOut: sum(out), pSumIn: sum(pInc), pSumOut: sum(pOut) };
+  const { sumIn, sumOut, pSumIn, pSumOut } = stats;
+
+  document.querySelectorAll("#statModes button").forEach((b) => b.classList.toggle("on", b.dataset.m === statMode));
+  $("statLabel").textContent = statMode === "month" ? `Average per month ${r.y}` : `Year ${r.y}`;
+  $("nextY").disabled = statBack === 0;
+  $("prevY").disabled = !data.transactions.some((t) => t.date < r.from);
+  const span = (a, b) => `${dmFmt.format(parseIso(a))} – ${fmtDate(b)}`;
+  $("statNote").textContent = `${span(r.from, r.to)}${statMode === "month" ? `, divided by ${num.format(Math.round(r.months * 10) / 10)} month${r.months === 1 ? "" : "s"}` : ""}. Changes in % compare with ${span(r.pFrom, r.pTo)}.`;
+
+  const rate = (i, o) => (i ? Math.round(((i - o) / i) * 100) : null);
+  const rt = rate(sumIn, sumOut), pRt = rate(pSumIn, pSumOut), dRt = rt === null || pRt === null ? null : rt - pRt;
+  const kpi = (label, value, sub, cls = "") => `<div class="kpi"><small>${label}</small><b class="${cls}">${value}</b>${sub}</div>`;
+  const vs = (html) => html.replace("</span>", ` vs ${r.y - 1}</span>`);
+  const saved = sumIn - sumOut, pSaved = pSumIn - pSumOut;
+  $("kpis").innerHTML =
+    kpi("Income", euro(sumIn), vs(chg(sumIn, pSumIn, "good")), "in") +
+    kpi("Expenses", euro(sumOut), vs(chg(sumOut, pSumOut, "bad")), "out") +
+    // A percentage makes no sense if more was spent than earned the year before, so the amount is shown instead.
+    kpi("Left over / saved", euro(saved), pSaved < 0 ? `<span class="chg">${r.y - 1}: ${euro(pSaved)}</span>` : vs(chg(saved, pSaved, "good"))) +
+    kpi("Savings rate", rt === null ? "–" : rt + "%", dRt === null ? `<span class="chg">–</span>` : `<span class="chg ${tone(dRt, "good")}">${dRt ? (dRt > 0 ? "▲ " : "▼ ") + Math.abs(dRt) : "±0"} points vs ${r.y - 1}</span>`);
+
+  Object.keys(CHARTS).forEach((k) => { $(k).innerHTML = CHARTS[k].draw({ w: $(k).clientWidth, h: 0 }); });
+  scrollToNewest($("netLine"));
+  drawFull();
 }
+// The newest quarter is on the right and visible first; older ones are reached by scrolling left.
+const scrollToNewest = (box) => { const sc = box.querySelector(".scrollx"); if (sc) sc.scrollLeft = sc.scrollWidth; };
 
 function sumBy(list, keyFn) { const m = new Map(); list.forEach((t) => m.set(keyFn(t), (m.get(keyFn(t)) || 0) + eurOf(t))); return m; }
+// Category sums -> group sums
+function groupSums(byCat) { const m = new Map(); byCat.forEach((v, id) => { const g = cat(id).group || "Other"; m.set(g, (m.get(g) || 0) + v); }); return m; }
 
-function renderSankey(inc, out, sumIn, sumOut) {
-  if (!sumIn && !sumOut) { $("sankey").innerHTML = `<div class="empty">No income or expenses in this period.</div>`; return; }
+// Charts of the statistics page. draw({ w, h }) returns HTML; w = available width, h = available height (0 = not limited, on the page).
+const CHARTS = {
+  sankey: { title: "Cash flow", draw: drawSankey },
+  groupBars: { title: "Expenses by group", draw: drawGroupBars },
+  monthBars: { title: "Income and expenses by month", draw: drawMonthBars },
+  netLine: { title: "Net worth", draw: drawNetLine },
+  topCats: { title: "Top expense categories", draw: drawTopCats }
+};
+
+function drawSankey({ w, h: availH }) {
+  const { inc, out, pInc, pOut, sumIn, sumOut, pSumIn, pSumOut } = stats;
+  if (!sumIn && !sumOut) return `<div class="empty">No income or expenses in this period.</div>`;
   const total = Math.max(sumIn, sumOut);
   // Columns: income categories -> budget -> groups -> categories
-  const left = [...sumBy(inc, (t) => t.categoryId)].sort((a, b) => b[1] - a[1])
-    .map(([id, v]) => ({ label: cat(id).name, v, color: catColor(id) }));
-  if (sumOut > sumIn) left.push({ label: "From savings", v: sumOut - sumIn, color: "#9ca3af" });
-  const byCat = sumBy(out, (t) => t.categoryId);
-  const groupNames = [...new Set([...byCat.keys()].map((id) => cat(id).group || "Other"))].sort((a, b) => groupOrder(a) - groupOrder(b));
-  const groups = groupNames.map((g) => ({ label: g, color: groupOf(g).color,
-    v: [...byCat].filter(([id]) => (cat(id).group || "Other") === g).reduce((a, [, v]) => a + v, 0) }));
+  const left = [...inc].sort((a, b) => b[1] - a[1])
+    .map(([id, v]) => ({ label: cat(id).name, v, p: pInc.get(id) || 0, up: "good", color: catColor(id) }));
+  if (sumOut > sumIn) left.push({ label: "From savings", v: sumOut - sumIn, p: pSumOut - pSumIn, up: "bad", color: "#9ca3af" });
+  const gSums = groupSums(out), pG = groupSums(pOut);
+  const groupNames = [...gSums.keys()].sort((a, b) => groupOrder(a) - groupOrder(b));
+  const groups = groupNames.map((g) => ({ label: g, color: groupOf(g).color, v: gSums.get(g), p: pG.get(g) || 0, up: "bad" }));
   const right = [];
   groupNames.forEach((g, gi) => {
-    [...byCat].filter(([id]) => (cat(id).group || "Other") === g).sort((a, b) => b[1] - a[1])
-      .forEach(([id, v]) => right.push({ label: cat(id).name, v, color: catColor(id), g: gi }));
+    [...out].filter(([id]) => (cat(id).group || "Other") === g).sort((a, b) => b[1] - a[1])
+      .forEach(([id, v]) => right.push({ label: cat(id).name, v, p: pOut.get(id) || 0, up: "bad", color: catColor(id), g: gi }));
   });
-  if (sumIn > sumOut) groups.push({ label: "Saved", v: sumIn - sumOut, color: "#3b82f6", saved: true });
+  if (sumIn > sumOut) groups.push({ label: "Saved", v: sumIn - sumOut, p: pSumIn - pSumOut, up: "good", color: "#3b82f6" });
 
-  const W = 760, nodeW = 12, pad = 8, top = 28;
-  const X = [0, 250, 470, W - nodeW];
-  const H = Math.max(380, right.length * 26 + 60);
-  const k = (H - top * 2 - pad * Math.max(right.length - 1, groups.length - 1, left.length - 1, 0)) / total;
+  const nodeW = 12, pad = 8, top = 22, line = 13;
+  const cols = [left, groups, right], rows = Math.max(...cols.map((c) => c.length));
+  // Full screen: laid out a bit larger if there are many categories, then scaled down so that everything is visible at once.
+  const H = availH ? Math.max(availH, rows * line + top * 2 + 90) : Math.max(380, right.length * 26 + 60);
+  const W = availH ? (w * H) / availH : 760;
+  const X = [0, W * 0.33, W * 0.62, W - nodeW];
+  // Every node gets at least one text line, so that labels never overlap. k = pixels per cent, as large as the fullest column allows.
+  const step = (v, k) => Math.max(v * k + pad, line);
+  let k = 0, hi = (H - top * 2) / total;
+  for (let i = 0; i < 40; i++) {
+    const mid = (k + hi) / 2;
+    if (cols.every((c) => c.reduce((a, n) => a + step(n.v, mid), 0) <= H - top * 2 + pad)) k = mid; else hi = mid;
+  }
   const h = (v) => Math.max(1.5, v * k);
-  const stack = (nodes) => { let y = top; nodes.forEach((n) => { n.y = y; n.h = h(n.v); y += n.h + pad; }); };
-  stack(left); stack(groups); stack(right);
-  const budget = { y: top, h: h(total) };
-  // centre the budget node vertically
-  budget.y = Math.max(top, (H - budget.h) / 2);
+  cols.forEach((nodes) => { let y = top; nodes.forEach((n) => { n.y = y; n.h = h(n.v); y += step(n.v, k); }); });
+  const budget = { h: h(total) };
+  budget.y = Math.max(top, (H - budget.h) / 2); // vertically centred
   const band = (x0, y0, x1, y1, hh, color) => {
     const xm = (x0 + x1) / 2;
     return `<path d="M${x0},${y0} C${xm},${y0} ${xm},${y1} ${x1},${y1} L${x1},${y1 + hh} C${xm},${y1 + hh} ${xm},${y0 + hh} ${x0},${y0 + hh} Z" fill="${color}" opacity=".35"/>`;
   };
   let paths = "", nodes = "", labels = "";
-  const tip = (lbl, v) => `<title>${esc(lbl)}: ${money(v)}</title>`;
   // left -> budget
   let by = budget.y;
   left.forEach((n) => { const hh = n.v * k; paths += band(X[0] + nodeW, n.y, X[1], by, hh, n.color); by += hh; });
@@ -1485,91 +1586,128 @@ function renderSankey(inc, out, sumIn, sumOut) {
     right.filter((r) => r.g === gi).forEach((r) => { const hh = r.v * k; paths += band(X[2] + nodeW, gy, X[3], r.y, hh, r.color); gy += hh; });
   });
   const label = (x, y, text, anchor) => `<text x="${x}" y="${y}" text-anchor="${anchor}" dominant-baseline="middle" font-size="12" fill="currentColor" stroke="var(--card)" stroke-width="3" paint-order="stroke">${text}</text>`;
-  left.forEach((n) => { nodes += `<rect x="${X[0]}" y="${n.y}" width="${nodeW}" height="${n.h}" rx="2" fill="${n.color}">${tip(n.label, n.v)}</rect>`;
-    labels += label(X[0] + nodeW + 6, n.y + n.h / 2, `${esc(n.label)}: ${money(n.v)}`, "start"); });
-  nodes += `<rect x="${X[1]}" y="${budget.y}" width="${nodeW}" height="${budget.h}" rx="2" fill="#475569">${tip("Budget", total)}</rect>`;
-  labels += label(X[1] + nodeW / 2, budget.y - 12, `<tspan font-weight="700">Budget: ${money(total)}</tspan>`, "middle");
-  groups.forEach((n) => { nodes += `<rect x="${X[2]}" y="${n.y}" width="${nodeW}" height="${n.h}" rx="2" fill="${n.color}">${tip(n.label, n.v)}</rect>`;
-    labels += label(X[2] - 6, n.y + n.h / 2, `<tspan font-weight="700">${esc(n.label)}: ${money(n.v)}</tspan>`, "end"); });
-  right.forEach((n) => { nodes += `<rect x="${X[3]}" y="${n.y}" width="${nodeW}" height="${n.h}" rx="2" fill="${n.color}">${tip(n.label, n.v)}</rect>`;
-    labels += label(X[3] - 6, n.y + n.h / 2, `${esc(n.label)}: ${money(n.v)}`, "end"); });
-  $("sankey").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:none;display:block" role="img" aria-label="Cash flow diagram">${paths}${nodes}${labels}</svg>`;
+  const node = (n, x, lx, anchor, bold) => {
+    const p = change(n.v, n.p);
+    nodes += `<rect x="${x}" y="${n.y}" width="${nodeW}" height="${n.h}" rx="2" fill="${n.color}"/>`;
+    labels += label(lx, n.y + n.h / 2, `<tspan${bold ? ' font-weight="700"' : ""}>${esc(n.label)}: ${euro(n.v)}</tspan>` +
+      (p === null ? "" : `<tspan font-size="11" font-weight="600" fill="${toneFill(p, n.up)}"> ${pctText(p)}</tspan>`), anchor);
+  };
+  left.forEach((n) => node(n, X[0], X[0] + nodeW + 6, "start"));
+  nodes += `<rect x="${X[1]}" y="${budget.y}" width="${nodeW}" height="${budget.h}" rx="2" fill="#475569"/>`;
+  labels += label(X[1] + nodeW / 2, budget.y - 12, `<tspan font-weight="700">Budget: ${euro(total)}</tspan>`, "middle");
+  groups.forEach((n) => node(n, X[2], X[2] - 6, "end", true));
+  right.forEach((n) => node(n, X[3], X[3] - 6, "end"));
+  return `<div class="scrollx"><svg viewBox="0 0 ${W} ${H}" width="${availH ? w : W}" style="max-width:none;display:block" role="img" aria-label="Cash flow diagram">${paths}${nodes}${labels}</svg></div>`;
 }
 
-function renderGroupBars(out, sumOut) {
-  if (!sumOut) { $("groupBars").innerHTML = `<div class="empty">No expenses in this period.</div>`; return; }
-  const rows = [...sumBy(out, (t) => cat(t.categoryId).group || "Other")].sort((a, b) => b[1] - a[1]);
-  const max = rows[0][1];
-  $("groupBars").innerHTML = rows.map(([g, v]) => `<div class="bar-row" title="${esc(g)}: ${money(v)}"><span class="lbl">${esc(g)}</span>
-    <span class="track"><span class="fill" style="display:block;width:${(v / max) * 100}%;background:${groupOf(g).color}"></span></span>
-    <span class="num">${money(v)}<small>${Math.round((v / sumOut) * 100)}%</small></span></div>`).join("");
+function barRows(rows, before) {
+  if (!rows.length) return `<div class="empty">No expenses in this period.</div>`;
+  const max = rows[0].v;
+  return rows.map((x) => `<div class="bar-row"><span class="lbl">${esc(x.label)}</span>
+    <span class="track"><span class="fill" style="display:block;width:${(x.v / max) * 100}%;background:${x.color}"></span></span>
+    <span class="num">${euro(x.v)}<small>${Math.round((x.v / stats.sumOut) * 100)}% · ${chg(x.v, before.get(x.key) || 0, "bad")}</small></span></div>`).join("");
+}
+function drawGroupBars() {
+  return barRows([...groupSums(stats.out)].sort((a, b) => b[1] - a[1]).map(([g, v]) => ({ key: g, label: g, v, color: groupOf(g).color })), groupSums(stats.pOut));
+}
+function drawTopCats() {
+  return barRows([...stats.out].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, v]) => ({ key: id, label: `${cat(id).icon} ${cat(id).name}`, v, color: catColor(id) })), stats.pOut);
 }
 
-function renderMonthBars() {
-  const months = statMonths();
-  const all = statTx(data.transactions);
-  const vals = months.map((m) => {
-    const list = all.filter((t) => t.date.startsWith(m));
-    return { m, i: sumEur(list.filter((t) => t.type === "in")), o: sumEur(list.filter((t) => t.type === "out")) };
-  });
+function drawMonthBars({ w, h }) {
+  const { r, all } = stats;
+  const sums = (from, to) => { const l = all.filter((t) => t.date >= from && t.date <= to); return { i: sumEur(l.filter((t) => t.type === "in")), o: sumEur(l.filter((t) => t.type === "out")) }; };
+  const vals = [];
+  for (let m = 1; m <= +r.to.slice(5, 7); m++) {
+    const mm = String(m).padStart(2, "0"), end = (y) => iso(new Date(y, m, 0));
+    const last = m === +r.to.slice(5, 7); // the current month is compared up to the same day
+    vals.push({ m, ...sums(`${r.y}-${mm}-01`, last ? r.to : end(r.y)), p: sums(`${r.y - 1}-${mm}-01`, last ? r.pTo : end(r.y - 1)) });
+  }
   const max = Math.max(1, ...vals.map((v) => Math.max(v.i, v.o)));
-  const slot = 44, H = 170, base = 140, W = Math.max(320, vals.length * slot + 10);
-  const multiYear = months[0].slice(0, 4) !== months[months.length - 1].slice(0, 4);
+  const slot = Math.max(58, h ? Math.min(140, w / vals.length) : 0), H = h ? Math.max(180, h - 66) : 210, base = H - 52, W = Math.max(w, vals.length * slot);
+  const bw = Math.min(28, slot * 0.32);
   let svg = `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)"/>`;
   vals.forEach((v, idx) => {
-    const x = 8 + idx * slot, hi = (v.i / max) * (base - 10), ho = (v.o / max) * (base - 10);
-    const lbl = (multiYear ? mFmtY : mFmt).format(parseIso(v.m + "-15"));
-    svg += `<g><title>${lbl}: income ${money(v.i)}, expenses ${money(v.o)}</title>
-      <rect x="${x}" y="0" width="${slot - 4}" height="${base}" fill="transparent"/>
-      <rect x="${x + 4}" y="${base - hi}" width="16" height="${hi}" rx="3" fill="var(--in)"/>
-      <rect x="${x + 22}" y="${base - ho}" width="16" height="${ho}" rx="3" fill="var(--out)"/>
-      <text x="${x + 21}" y="${base + 18}" text-anchor="middle" font-size="11" fill="var(--muted)">${lbl}</text></g>`;
+    const x = idx * slot, mid = x + slot / 2, hi = (v.i / max) * (base - 10), ho = (v.o / max) * (base - 10);
+    const lbl = mFmt.format(new Date(r.y, v.m - 1, 15)), pi = change(v.i, v.p.i), po = change(v.o, v.p.o);
+    const pick = `<b>${lbl} ${r.y}</b> · Income ${euro(v.i)} ${chg(v.i, v.p.i, "good")} · Expenses ${euro(v.o)} ${chg(v.o, v.p.o, "bad")}`;
+    const pt = (p, up, y) => `<text x="${mid}" y="${y}" text-anchor="middle" font-size="11" font-weight="600" fill="${toneFill(p, up)}">${p === null ? "–" : pctText(p)}</text>`;
+    svg += `<g data-pick="${esc(pick)}"><rect x="${x}" y="0" width="${slot}" height="${H}" fill="transparent"/>
+      <rect x="${mid - bw - 1}" y="${base - hi}" width="${bw}" height="${hi}" rx="3" fill="var(--in)"/>
+      <rect x="${mid + 1}" y="${base - ho}" width="${bw}" height="${ho}" rx="3" fill="var(--out)"/>
+      <text x="${mid}" y="${base + 16}" text-anchor="middle" font-size="12" fill="var(--muted)">${lbl}</text>${pt(pi, "good", base + 32)}${pt(po, "bad", base + 47)}</g>`;
   });
-  $("monthBars").innerHTML = `<div class="scrollx"><svg viewBox="0 0 ${W} ${H}" width="${W}" style="display:block" role="img" aria-label="Income and expenses per month">${svg}</svg></div>
-    <p class="hint" style="margin:6px 0 0">Tap and hold a month to see the exact amounts.</p>`;
+  return `<div class="picker"><div class="legend-inline"><span><i class="swatch" style="background:var(--in)"></i>Income (upper %)</span><span><i class="swatch" style="background:var(--out)"></i>Expenses (lower %)</span></div>
+    <div class="scrollx"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block" role="img" aria-label="Income and expenses by month">${svg}</svg></div><p class="pick"></p></div>`;
 }
 
-function renderNetLine() {
-  const months = statMonths();
+// Net worth at the end of every quarter since the first entry; the last point is today.
+function drawNetLine({ w, h }) {
   const accs = (accFilter === "all" ? visibleAccounts().filter((a) => !a.excluded) : [acc(accFilter)]).filter((a) => a.id);
-  const ids = new Set(accs.map((a) => a.id));
+  const ids = new Set(accs.map((a) => a.id)), now = today();
   const startSum = accs.reduce((a, x) => a + toEur(x.start || 0, x.currency || "EUR"), 0);
-  const sorted = [...data.transactions].sort((a, b) => a.date.localeCompare(b.date));
-  const pts = months.map((m) => {
-    const end = iso(new Date(+m.slice(0, 4), +m.slice(5, 7), 0));
+  const moves = data.transactions.filter((t) => ids.has(t.accountId) || ids.has(t.toAccountId)).sort((a, b) => a.date.localeCompare(b.date));
+  const at = (date) => {
     let v = startSum;
-    for (const t of sorted) {
-      if (t.date > end) break;
+    for (const t of moves) {
+      if (t.date > date) break;
       if (t.type === "transfer") { if (ids.has(t.toAccountId)) v += toEur(received(t), curOf(t.toAccountId)); if (ids.has(t.accountId)) v -= eurOf(t); }
       else if (ids.has(t.accountId)) v += t.type === "in" ? eurOf(t) : -eurOf(t);
     }
-    return { m, v };
-  });
-  const min = Math.min(...pts.map((p) => p.v)), max = Math.max(...pts.map((p) => p.v));
-  const span = max - min || 1, W = Math.max(320, pts.length * 44 + 20), H = 170, base = 140;
-  const x = (i) => 20 + i * ((W - 40) / Math.max(1, pts.length - 1));
-  const y = (v) => 14 + (1 - (v - min) / span) * (base - 28);
-  const multiYear = months[0].slice(0, 4) !== months[months.length - 1].slice(0, 4);
+    return v;
+  };
+  const first = moves.length && moves[0].date < now ? moves[0].date : now;
+  const pts = [];
+  let y = +first.slice(0, 4), q = Math.floor((+first.slice(5, 7) - 1) / 3);
+  for (let date = ""; date < now; q === 3 ? (y++, q = 0) : q++) {
+    const end = iso(new Date(y, q * 3 + 3, 0));
+    date = end < now ? end : now;
+    const back = yearBefore(date);
+    pts.push({ lbl: `Q${q + 1} ${String(y).slice(2)}`, date, v: at(date), p: back >= first ? change(at(date), at(back)) : null });
+  }
+  const min = Math.min(...pts.map((p) => p.v)), max = Math.max(...pts.map((p) => p.v)), span = max - min || 1;
+  const slot = Math.max(80, w / pts.length), W = Math.max(w, pts.length * slot), H = h ? Math.max(200, h - 34) : 280, base = H - 44;
+  const x = (i) => (i + 0.5) * slot, yy = (v) => 34 + (1 - (v - min) / span) * (base - 34 - 16);
   let svg = `<line x1="0" x2="${W}" y1="${base}" y2="${base}" stroke="var(--line)"/>
-    <polyline fill="none" stroke="var(--brand)" stroke-width="2" stroke-linejoin="round" points="${pts.map((p, i) => `${x(i)},${y(p.v)}`).join(" ")}"/>`;
+    <polyline fill="none" stroke="var(--brand)" stroke-width="2" stroke-linejoin="round" points="${pts.map((p, i) => `${x(i)},${yy(p.v)}`).join(" ")}"/>`;
   pts.forEach((p, i) => {
-    const lbl = (multiYear ? mFmtY : mFmt).format(parseIso(p.m + "-15"));
-    svg += `<g><title>${lbl}: ${money(p.v)}</title><rect x="${x(i) - 20}" y="0" width="40" height="${base}" fill="transparent"/>
-      <circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="var(--brand)" stroke="var(--card)" stroke-width="2"/>
-      <text x="${x(i)}" y="${base + 18}" text-anchor="middle" font-size="11" fill="var(--muted)">${lbl}</text></g>`;
+    const last = i === pts.length - 1;
+    const pick = `<b>${fmtDate(p.date)}</b> · ${euro(p.v)}${p.p === null ? "" : ` <span class="chg ${tone(p.p, "good")}">${pctText(p.p)}</span> from a year earlier`}`;
+    svg += `<g data-pick="${esc(pick)}"><rect x="${x(i) - slot / 2}" y="0" width="${slot}" height="${H}" fill="transparent"/>
+      <circle cx="${x(i)}" cy="${yy(p.v)}" r="${last ? 5 : 4}" fill="var(--brand)" stroke="var(--card)" stroke-width="2"/>
+      <text x="${x(i)}" y="${yy(p.v) - 13}" text-anchor="middle" font-size="${last ? 15 : 13}" font-weight="${last ? 700 : 600}" fill="currentColor" stroke="var(--card)" stroke-width="4" paint-order="stroke">${euro(p.v)}</text>
+      <text x="${x(i)}" y="${base + 17}" text-anchor="middle" font-size="12" fill="var(--muted)">${last && p.date === now ? "Today" : p.lbl}</text>
+      <text x="${x(i)}" y="${base + 34}" text-anchor="middle" font-size="12" font-weight="600" fill="${toneFill(p.p, "good")}">${p.p === null ? "–" : pctText(p.p)}</text></g>`;
   });
-  const lastP = pts[pts.length - 1];
-  svg += `<text x="${x(pts.length - 1)}" y="${y(lastP.v) - 10}" text-anchor="end" font-size="12" font-weight="600" fill="currentColor">${money(lastP.v)}</text>`;
-  $("netLine").innerHTML = `<div class="scrollx"><svg viewBox="0 0 ${W} ${H}" width="${W}" style="display:block" role="img" aria-label="Net worth per month">${svg}</svg></div>`;
+  return `<div class="picker"><div class="scrollx"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block" role="img" aria-label="Net worth per quarter">${svg}</svg></div><p class="pick"></p></div>`;
 }
 
-function renderTopCats(out, sumOut) {
-  if (!sumOut) { $("topCats").innerHTML = `<div class="empty">No expenses in this period.</div>`; return; }
-  const rows = [...sumBy(out, (t) => t.categoryId)].sort((a, b) => b[1] - a[1]).slice(0, 8);
-  const max = rows[0][1];
-  $("topCats").innerHTML = rows.map(([id, v]) => `<div class="bar-row" title="${esc(cat(id).name)}: ${money(v)}"><span class="lbl">${esc(cat(id).icon)} ${esc(cat(id).name)}</span>
-    <span class="track"><span class="fill" style="display:block;width:${(v / max) * 100}%;background:${catColor(id)}"></span></span>
-    <span class="num">${money(v)}<small>${Math.round((v / sumOut) * 100)}%</small></span></div>`).join("");
+// ---- Full screen in landscape ----
+async function openFull(key) {
+  fullKey = key;
+  document.body.classList.add("noscroll");
+  $("full").classList.add("open");
+  drawFull();
+  // Android: real full screen, turned to landscape. iPhones allow neither, there the chart itself is turned (see drawFull).
+  try { await document.documentElement.requestFullscreen({ navigationUI: "hide" }); await screen.orientation.lock("landscape"); } catch (e) {}
+  drawFull();
+}
+function closeFull() {
+  if (!fullKey) return;
+  fullKey = null;
+  document.body.classList.remove("noscroll");
+  $("full").classList.remove("open");
+  try { screen.orientation.unlock(); } catch (e) {}
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+function drawFull() {
+  if (!fullKey) return;
+  $("full").classList.toggle("turned", innerHeight > innerWidth);
+  $("fullTitle").textContent = `${CHARTS[fullKey].title}${fullKey === "netLine" ? "" : fullKey !== "monthBars" && statMode === "month" ? ` · average per month ${stats.r.y}` : ` · ${stats.r.y}`}`;
+  const body = $("fullBody");
+  body.innerHTML = "";
+  body.innerHTML = CHARTS[fullKey].draw({ w: body.clientWidth, h: body.clientHeight });
+  if (fullKey === "netLine") scrollToNewest(body);
 }
 
 function renderSettings() {
@@ -1595,7 +1733,7 @@ function renderSettings() {
   $("catsIn").innerHTML = data.categories.filter((c) => c.type === "in" && !c.noStats).map(row).join("");
 }
 
-function setView(v) { view = v; if (v === "settings") setPage = "main"; closeSide(); render(); window.scrollTo(0, 0); }
+function setView(v) { view = v; statBack = 0; if (v === "settings") setPage = "main"; closeSide(); render(); window.scrollTo(0, 0); }
 function openSide() { $("side").classList.add("open"); $("backdrop").classList.add("show"); }
 function closeSide() { $("side").classList.remove("open"); $("backdrop").classList.remove("show"); }
 
@@ -2044,6 +2182,16 @@ onClick("fTags", "[data-tag]", (b) => {
 $("fNote").addEventListener("input", drawTags);
 
 onClick("periods", "button", (b) => { period = b.dataset.p; yearsBack = 0; if (period === "month") { cur = new Date(); cur.setDate(1); } render(); });
+onClick("statModes", "button", (b) => { statMode = b.dataset.m; render(); });
+$("prevY").onclick = () => { statBack++; render(); };
+$("nextY").onclick = () => { statBack = Math.max(0, statBack - 1); render(); };
+$("view-statistics").addEventListener("click", (e) => { const b = e.target.closest("[data-full]"); if (b) openFull(b.dataset.full); });
+$("fullClose").onclick = closeFull;
+document.addEventListener("click", (e) => { const g = e.target.closest("[data-pick]"); if (g) g.closest(".picker").querySelector(".pick").innerHTML = g.dataset.pick; });
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) closeFull(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeFull(); });
+window.addEventListener("resize", drawFull);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
 $("prevP").onclick = () => { if (period === "month") cur.setMonth(cur.getMonth() - 1); else yearsBack++; render(); };
 $("nextP").onclick = () => { if (period === "month") cur.setMonth(cur.getMonth() + 1); else yearsBack = Math.max(0, yearsBack - 1); render(); };
 $("cFrom").onchange = (e) => { if (e.target.value) { custom.from = e.target.value; render(); } };
@@ -2400,13 +2548,14 @@ function updateRates() { refreshRates().then((ok) => { processRecurring(); if (o
 // steps back inside the app (close a form, the menu, a sub page ...) instead of closing it.
 const SHEETS = ["sheet5", "sheet7", "sheet6", "sheet4", "sheet3", "sheet2", "sheet"];
 const openSheet = () => SHEETS.find((id) => $(id).classList.contains("open"));
-const atRoot = () => !openSheet() && !$("side").classList.contains("open") && view === "overview" && sub === "summary" && !catFilter;
+const atRoot = () => !openSheet() && !fullKey && !$("side").classList.contains("open") && view === "overview" && sub === "summary" && !catFilter;
 let guard = false, skipPop = false;
 function syncHistory() {
   if (!atRoot() && !guard) { history.pushState({ hm: 1 }, ""); guard = true; }
   else if (atRoot() && guard) { guard = false; skipPop = true; history.back(); }
 }
 function goBack() {
+  if (fullKey) { closeFull(); return; }
   const sh = openSheet();
   if (sh) { $(sh).classList.remove("open"); return; }
   if ($("side").classList.contains("open")) { closeSide(); return; }
