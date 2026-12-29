@@ -1474,7 +1474,7 @@ const pctText = (p) => (p === null ? "" : p === 0 ? "±0%" : `${p > 0 ? "▲" : 
 // up = "good" (income, net worth) or "bad" (expenses): decides the colour.
 const tone = (p, up) => (!p ? "" : (p > 0) === (up === "good") ? "good" : "bad");
 const toneFill = (p, up) => ({ good: "var(--in)", bad: "var(--out)" }[tone(p, up)] || "var(--muted)");
-const chg = (now, before, up) => { const p = change(now, before); return p === null ? `<span class="chg">${now > 0 && !before ? "new" : "–"}</span>` : `<span class="chg ${tone(p, up)}">${pctText(p)}</span>`; };
+const chg = (now, before, up) => { const p = change(now, before); return p === null ? `<span class="chg">${now > 0 && !before && stats.hasBefore ? "new" : "–"}</span>` : `<span class="chg ${tone(p, up)}">${pctText(p)}</span>`; };
 
 function statRange() {
   const now = today(), y = +now.slice(0, 4) - statBack;
@@ -1484,35 +1484,55 @@ function statRange() {
   return { y, from, to, months: Math.max(1, d.getMonth() + d.getDate() / days), pFrom: `${y - 1}-01-01`, pTo: statBack ? `${y - 1}-12-31` : yearBefore(to) };
 }
 
+// First day of the month in which recording started (over all profiles and accounts).
+function recordingStart() {
+  let first = today();
+  data.transactions.forEach((t) => { if (t.date < first && t.type !== "transfer" && !cat(t.categoryId).noStats) first = t.date; });
+  return first.slice(0, 7) + "-01";
+}
+// Months of a period (within one year, starting in January) that were really recorded; differs from its length only in the year recording started.
+function recorded(from, to, start) {
+  const d = parseIso(to), months = d.getMonth() + d.getDate() / new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  const skipped = start > to ? 0 : Math.max(0, +start.slice(5, 7) - 1) * (start > from);
+  const rec = Math.max(1, months - skipped);
+  return { skipped, rec, factor: Math.max(1, months) / rec }; // factor projects the recorded months to the whole period
+}
+
 function renderStats() {
-  const r = statRange(), all = statTx(data.transactions);
-  const div = statMode === "month" ? r.months : 1;
+  const r = statRange(), all = statTx(data.transactions), start = recordingStart();
+  const now = recorded(r.from, r.to, start), before = recorded(r.pFrom, r.pTo, start);
+  // A finished year is projected to 12 months; the running year only shows what was really booked so far.
+  const per = statMode === "month" ? r.months : 1;
+  const div = per / (statBack || statMode === "month" ? now.factor : 1), pDiv = per / before.factor;
   const part = (from, to, type) => all.filter((t) => t.type === type && t.date >= from && t.date <= to);
-  const sum = (list) => sumEur(list) / div;
-  const catSums = (list) => { const m = sumBy(list, (t) => t.categoryId); m.forEach((v, k) => m.set(k, v / div)); return m; };
+  const sum = (list, by) => sumEur(list) / by;
+  const catSums = (list, by) => { const m = sumBy(list, (t) => t.categoryId); m.forEach((v, k) => m.set(k, v / by)); return m; };
   const inc = part(r.from, r.to, "in"), out = part(r.from, r.to, "out"), pInc = part(r.pFrom, r.pTo, "in"), pOut = part(r.pFrom, r.pTo, "out");
-  stats = { r, all, inc: catSums(inc), out: catSums(out), pInc: catSums(pInc), pOut: catSums(pOut),
-    sumIn: sum(inc), sumOut: sum(out), pSumIn: sum(pInc), pSumOut: sum(pOut) };
+  stats = { r, all, start, hasBefore: start <= r.pTo, inc: catSums(inc, div), out: catSums(out, div), pInc: catSums(pInc, pDiv), pOut: catSums(pOut, pDiv),
+    sumIn: sum(inc, div), sumOut: sum(out, div), pSumIn: sum(pInc, pDiv), pSumOut: sum(pOut, pDiv) };
   const { sumIn, sumOut, pSumIn, pSumOut } = stats;
 
   document.querySelectorAll("#statModes button").forEach((b) => b.classList.toggle("on", b.dataset.m === statMode));
-  $("statLabel").textContent = statMode === "month" ? `Average per month ${r.y}` : `Year ${r.y}`;
+  $("statLabel").textContent = statMode === "month" ? `Average per month ${r.y}` : `Year ${r.y}${now.skipped && statBack ? " (projected)" : ""}`;
   $("nextY").disabled = statBack === 0;
-  $("prevY").disabled = !data.transactions.some((t) => t.date < r.from);
+  $("prevY").disabled = start >= r.from;
   const span = (a, b) => `${dmFmt.format(parseIso(a))} – ${fmtDate(b)}`;
-  $("statNote").textContent = `${span(r.from, r.to)}${statMode === "month" ? `, divided by ${num.format(Math.round(r.months * 10) / 10)} month${r.months === 1 ? "" : "s"}` : ""}. Changes in % compare with ${span(r.pFrom, r.pTo)}.`;
+  const oneDec = (n) => num.format(Math.round(n * 10) / 10), nMonths = (n) => `${oneDec(n)} month${n === 1 ? "" : "s"}`;
+  const isProjected = now.skipped && statBack;
+  $("statNote").textContent = `${span(now.skipped ? start : r.from, r.to)}${statMode === "month" ? `, divided by ${nMonths(now.rec)}` : isProjected ? `: ${nMonths(now.rec)} recorded, projected to 12 months` : ""}.` +
+    (stats.hasBefore ? ` Changes in % compare with ${span(before.skipped ? start : r.pFrom, r.pTo)}${before.skipped ? ` (${nMonths(before.rec)} recorded, projected to the same length)` : ""}.` : "");
 
   const rate = (i, o) => (i ? Math.round(((i - o) / i) * 100) : null);
   const rt = rate(sumIn, sumOut), pRt = rate(pSumIn, pSumOut), dRt = rt === null || pRt === null ? null : rt - pRt;
   const kpi = (label, value, sub, cls = "") => `<div class="kpi"><small>${label}</small><b class="${cls}">${value}</b>${sub}</div>`;
-  const vs = (html) => html.replace("</span>", ` vs ${r.y - 1}</span>`);
+  const vs = (html) => (stats.hasBefore ? html.replace("</span>", ` vs ${r.y - 1}</span>`) : `<span class="chg">no data for ${r.y - 1}</span>`);
   const saved = sumIn - sumOut, pSaved = pSumIn - pSumOut;
   $("kpis").innerHTML =
     kpi("Income", euro(sumIn), vs(chg(sumIn, pSumIn, "good")), "in") +
     kpi("Expenses", euro(sumOut), vs(chg(sumOut, pSumOut, "bad")), "out") +
     // A percentage makes no sense if more was spent than earned the year before, so the amount is shown instead.
     kpi("Left over / saved", euro(saved), pSaved < 0 ? `<span class="chg">${r.y - 1}: ${euro(pSaved)}</span>` : vs(chg(saved, pSaved, "good"))) +
-    kpi("Savings rate", rt === null ? "–" : rt + "%", dRt === null ? `<span class="chg">–</span>` : `<span class="chg ${tone(dRt, "good")}">${dRt ? (dRt > 0 ? "▲ " : "▼ ") + Math.abs(dRt) : "±0"} points vs ${r.y - 1}</span>`);
+    kpi("Savings rate", rt === null ? "–" : rt + "%", dRt === null ? vs(`<span class="chg">–</span>`) : `<span class="chg ${tone(dRt, "good")}">${dRt ? (dRt > 0 ? "▲ " : "▼ ") + Math.abs(dRt) : "±0"} points vs ${r.y - 1}</span>`);
 
   Object.keys(CHARTS).forEach((k) => { $(k).innerHTML = CHARTS[k].draw({ w: $(k).clientWidth, h: 0 }); });
   scrollToNewest($("netLine"));
@@ -1615,10 +1635,10 @@ function drawTopCats() {
 }
 
 function drawMonthBars({ w, h }) {
-  const { r, all } = stats;
+  const { r, all, start } = stats;
   const sums = (from, to) => { const l = all.filter((t) => t.date >= from && t.date <= to); return { i: sumEur(l.filter((t) => t.type === "in")), o: sumEur(l.filter((t) => t.type === "out")) }; };
   const vals = [];
-  for (let m = 1; m <= +r.to.slice(5, 7); m++) {
+  for (let m = start > r.from ? +start.slice(5, 7) : 1; m <= +r.to.slice(5, 7); m++) {
     const mm = String(m).padStart(2, "0"), end = (y) => iso(new Date(y, m, 0));
     const last = m === +r.to.slice(5, 7); // the current month is compared up to the same day
     vals.push({ m, ...sums(`${r.y}-${mm}-01`, last ? r.to : end(r.y)), p: sums(`${r.y - 1}-${mm}-01`, last ? r.pTo : end(r.y - 1)) });
